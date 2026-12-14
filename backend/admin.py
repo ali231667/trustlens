@@ -40,6 +40,8 @@ from auth import require_admin
 from database import get_db, User, ScanHistory, Appeal, AuditLog
 from email_service import email_configured
 from trust_score import verdict_for
+import video_transcriber
+import deepfake_detector
 
 BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
 _CLASSIFIER_DIR = os.path.join(BACKEND_DIR, "misinfo_classifier", "api")
@@ -58,6 +60,7 @@ MODULES_AT_FAULT = {
     "engagement": "Engagement Analyzer",
     "misinformation": "Misinformation Classifier",
     "credential": "Credential Extractor",
+    "deepfake": "Deepfake Scanner (profile picture)",
     "other": "Other / not model-specific",
 }
 
@@ -722,6 +725,34 @@ def models(db: Session = Depends(get_db)):
                 "source": "backend/fake_follower_graph/run_analysis.py — runs offline, not on live scans",
             },
             {
+                "key": "video_to_text",
+                "name": "Video-to-Text Transcriber",
+                "kind": "Pretrained speech model — OpenAI Whisper (faster-whisper, CPU), used as-is. Its text is judged by the Misinformation Classifier.",
+                "is_ml": True,
+                "artifact": _whisper_artifact(),
+                "loaded_in_memory": bool(video_transcriber._models),
+                "measurement": "pretrained",
+                "metrics": None,
+                "source": "Listens to the first 45 s of the account's 3 newest reels on every scan (a pasted reel link is always one of them). Hindi-labelled speech is written out in Urdu script. Unclear speech is shown but never scored, Urdu speech only counts when a red-flag rule backs the model's label, and other languages are shown but not scored (the classifier was only trained on English and Urdu). No accuracy figure: it was not trained or tested by us.",
+            },
+            {
+                "key": "deepfake",
+                "name": "Deepfake Scanner",
+                "kind": f"Machine learning — our classifier on frozen CLIP {deepfake_detector.meta().get('clip_arch', '?')} features "
+                        f"({deepfake_detector.model_size()} model), after an MTCNN face gate. Judges whether the profile picture is an AI-generated face.",
+                "is_ml": True,
+                "artifact": _file_info(str(deepfake_detector.model_dir() / "deepfake_probe.npz")),
+                "loaded_in_memory": deepfake_detector.status()["loaded"],
+                "measurement": "recorded",
+                "metrics": _deepfake_metrics(),
+                "evaluated_on": "8,162 held-out faces of people never seen in training, shrunk to 320 px and JPEG-compressed like Instagram",
+                "source": "Retrained 2026-11-29 (D:/trustlens_ml/scripts) from Ali Ahmad's design, with every training and test image "
+                          "going through the live pipeline (shrink + JPEG, face gate, crop). Kill-switch: "
+                          + ("on, earned in testing." if deepfake_detector.killswitch_enabled()
+                             else "off, it fired on too many real photos in testing.")
+                          + " See backend/deepfake_model/README.md.",
+            },
+            {
                 "key": "engagement",
                 "name": "Engagement Analyzer",
                 "kind": "Rule-based (not machine learning)",
@@ -765,6 +796,32 @@ def models(db: Session = Depends(get_db)):
     }
 
 
+def _deepfake_metrics():
+    """Test numbers recorded by train.py on held-out faces at 320 px, JPEG
+    quality 90: live scans use Instagram's HD profile picture (320-1080 px),
+    so this is the closest honest match. Precision and recall are for the
+    "AI-generated" class."""
+    try:
+        t = deepfake_detector.meta()["test"]["320_q90"]["All"]
+        caught = t["n_fake"] * (1 - t["ai_called_real"])
+        false_alarms = t["n_real"] * t["real_called_ai"]
+        return {"available": True, "accuracy": round(t["accuracy"] * 100, 1),
+                "precision": round(100 * caught / (caught + false_alarms), 1),
+                "recall": round((1 - t["ai_called_real"]) * 100, 1),
+                "test_rows": t["n_real"] + t["n_fake"]}
+    except Exception as exc:
+        return {"available": False, "error": f"{type(exc).__name__}: {exc}"}
+
+
+def _whisper_artifact():
+    """The quick speech model's weights file (shared with the extension)."""
+    import glob
+    hits = glob.glob(os.path.join(str(video_transcriber.MODELS_DIR),
+                                  f"models--Systran--faster-whisper-{video_transcriber.QUICK_MODEL}",
+                                  "snapshots", "*", "model.bin"))
+    return _file_info(hits[0]) if hits else {"present": False}
+
+
 @router.get("/health")
 def health(db: Session = Depends(get_db)):
     checks = []
@@ -803,6 +860,26 @@ def health(db: Session = Depends(get_db)):
         "name": "Misinformation model file",
         "ok": os.path.exists(mi),
         "detail": "Present" if os.path.exists(mi) else "Missing — it is not in the repo (1.1 GB); see misinfo_classifier/README.md",
+    })
+
+    w = video_transcriber.status()
+    checks.append({
+        "name": "Speech model (reel transcription)",
+        "ok": bool(w.get("available")) and _whisper_artifact()["present"],
+        "detail": (f"{w['quick_model']} loaded" if w.get("loaded") else "Present, loads on first use")
+        if w.get("available") and _whisper_artifact()["present"]
+        else f"Not available — {w.get('error') or 'model files missing; first scan downloads ~150 MB'}",
+    })
+
+    d = deepfake_detector.status()
+    probe = str(deepfake_detector.model_dir() / "deepfake_probe.npz")
+    checks.append({
+        "name": "Deepfake Scanner model",
+        "ok": os.path.exists(probe) and not d["error"],
+        "detail": (f"{d['model_size'].capitalize()} model " + ("loaded" if d["loaded"] else "present, loads at start-up")
+                   + (" (not enough free memory for the large one)" if d["model_size"] != d["configured_size"] else ""))
+        if os.path.exists(probe) and not d["error"]
+        else f"Not available — {d['error'] or 'deepfake_model/deepfake_probe.npz missing'}",
     })
 
     try:

@@ -10,6 +10,16 @@
 # 2.0 -> 90), so scores don't shift on average; only the cliffs are gone.
 _CURVE = [(0.0, 5), (0.5, 35), (1.0, 65), (1.5, 85), (2.5, 95)]
 
+# (follower limit, median engagement rate %, tier name): HypeAuditor 2026 tiers.
+# Accounts under 1,000 followers use the nano figure, the nearest tier.
+BENCHMARKS = [
+    (10_000, 1.78, "Nano"),
+    (50_000, 0.54, "Micro"),
+    (500_000, 0.43, "Mid-tier"),
+    (1_000_000, 0.35, "Macro"),
+    (float("inf"), 0.33, "Mega"),
+]
+
 
 def _smooth_score(ratio):
     if ratio >= _CURVE[-1][0]:
@@ -20,7 +30,7 @@ def _smooth_score(ratio):
     return float(_CURVE[-1][1])
 
 
-def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed=None):
+def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed=None, comments_off=False):
 
     # ---- No posts came back: nothing was measured ----
     # Instagram sometimes returns no posts (a network hiccup, rate limiting,
@@ -45,28 +55,30 @@ def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed
 
     # ---- Engagement Rate Calculation ----
     total_interactions = likes_avg + comments_avg
-    engagement_rate = (total_interactions / (followers + 1)) * 100
-    engagement_rate = round(engagement_rate, 2)
+    exact_rate = (total_interactions / (followers + 1)) * 100
+    engagement_rate = round(exact_rate, 2)
 
     # ---- Benchmark Based on Follower Range ----
-    if followers < 10000:
-        benchmark = 5.0
-        tier = "Nano"
-    elif followers < 100000:
-        benchmark = 3.0
-        tier = "Micro"
-    elif followers < 1000000:
-        benchmark = 1.5
-        tier = "Macro"
-    else:
-        benchmark = 0.8
-        tier = "Mega"
+    # The industry median for an account of this size, from HypeAuditor's
+    # "State of Influencer Marketing 2026" (Instagram, 88.7 million influencer
+    # accounts, median engagement rate by tier, page 18; copy kept at
+    # D:/trustlens_ml/sources/). Same formula as ours: (likes + comments) per
+    # post / followers. Changed 2026-12-08: the old figures (5 / 3 / 1.5 /
+    # 0.8%) had no source and called Nike, Netflix and most news pages
+    # "Suspicious". These medians are for INFLUENCERS; brand and news pages
+    # usually sit lower.
+    for limit, benchmark, tier in BENCHMARKS:
+        if followers < limit:
+            break
 
     # ---- Like to Comment Ratio ----
-    like_comment_ratio = likes_avg / (comments_avg + 1)
+    # Not computed when the creator has turned comments off: zero comments is
+    # then a privacy setting, and a huge likes-per-comment ratio would read as
+    # a bot signal that isn't there (found on a real scan, @raisa.creationz).
+    like_comment_ratio = None if comments_off else likes_avg / (comments_avg + 1)
 
     # ---- Engagement Score 0-100 (smooth) + a readable band ----
-    ratio = engagement_rate / benchmark
+    ratio = exact_rate / benchmark      # unrounded: benchmarks this small make rounding matter
     engagement_score = round(_smooth_score(ratio), 1)
 
     if ratio >= 1.5:
@@ -81,7 +93,7 @@ def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed
     # ---- Suspicious Pattern Detection ----
     flags = []
 
-    if like_comment_ratio > 500:
+    if like_comment_ratio is not None and like_comment_ratio > 500:
         flags.append("Extremely low comments relative to likes")
 
     if engagement_rate == 0 and followers > 1000:
@@ -90,7 +102,7 @@ def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed
     if posts == 0:
         flags.append("No posts found")
 
-    if followers > 100000 and comments_avg < 5:
+    if followers > 100000 and comments_avg < 5 and not comments_off:
         flags.append("Large account with almost no comments")
 
     return {
@@ -100,7 +112,8 @@ def analyze_engagement(followers, likes_avg, comments_avg, posts, posts_analyzed
         "status":             status,
         "color":              color,
         "engagement_score":   engagement_score,
-        "like_comment_ratio": round(like_comment_ratio, 2),
+        "like_comment_ratio": round(like_comment_ratio, 2) if like_comment_ratio is not None else None,
+        "comments_off":       bool(comments_off),
         "flags":              flags,
         "total_flags":        len(flags),
         "measured":           True,

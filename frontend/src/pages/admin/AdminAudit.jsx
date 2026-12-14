@@ -9,6 +9,7 @@ const MODULE_LABEL = {
   engagement: 'Engagement Analyzer',
   misinformation: 'Misinformation Classifier',
   credential: 'Credential Extractor',
+  deepfake: 'Deepfake Scanner (profile picture)',
   other: 'other',
 }
 
@@ -23,10 +24,12 @@ function Details({ entry }) {
       return <>{d.email}{d.reason ? ` — “${d.reason}”` : ''}</>
     case 'user.role_change':
       return <>{d.email}: {d.from_role ? `${d.from_role} → ` : ''}{d.to_role}{d.via ? ` (via ${d.via})` : ''}</>
+    case 'user.delete':
+      return <>{d.email}{d.via ? ` (via ${d.via})` : ''}</>
     case 'appeal.resolve':
       return (
         <>
-          {d.decision} dispute on @{d.username}
+          {d.decision} report on @{d.username}
           {d.decision === 'upheld' && ` — score ${d.original_score} → ${d.corrected_score}, at fault: ${MODULE_LABEL[d.module_at_fault] || d.module_at_fault}`}
           {d.within_sla === false && ' — after the 48-hour deadline'}
         </>
@@ -82,7 +85,7 @@ function AdminAudit() {
       <Card>
         {!data && loading && <p className="adm-muted">Loading…</p>}
         {data && data.items.length === 0 && (
-          <EmptyState title="Nothing recorded yet">Suspensions, role changes, dispute decisions and data exports will appear here.</EmptyState>
+          <EmptyState title="Nothing recorded yet">Suspensions, role changes, report decisions and data exports will appear here.</EmptyState>
         )}
         {data && data.items.length > 0 && (
           <>

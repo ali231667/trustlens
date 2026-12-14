@@ -4,20 +4,31 @@ import PageShell from '../components/site/PageShell'
 import ScoreRing from '../components/site/ScoreRing'
 import Reveal from '../components/site/Reveal'
 import DisputePanel from '../components/DisputePanel'
+import { ReportActions } from '../components/ResultExtras'
 import { useAuth } from '../context/AuthContext'
 import { getSavedResult } from '../api/trustlens'
 import { scanPath } from '../lib/scanFlow'
 import { formatDateTime, toneFor, toneFromColor } from '../lib/verdict'
 import './Results.css'
 
-// How many texts the AI labelled "financial scam" without any concrete scam
-// wording to back it up. Those labels are unreliable on promotional captions
-// (see backend/misinfo_assessment.py) and are not counted in the score, but
-// the page says so openly rather than hiding that the AI raised them.
+// How many texts the AI labelled "financial scam", "health misinformation" or
+// "Urdu misinformation" without concrete wording to back it up. Those labels
+// were measured to fire on ordinary adverts, news and any Urdu text (see
+// backend/misinfo_assessment.py, NEEDS_RED_FLAG) and are not counted in the
+// score, but the page says so openly rather than hiding that the AI raised them.
+const NEEDS_RED_FLAG = ['financial_scam', 'health_misinformation', 'urdu_misinformation']
 function uncorroboratedScamLabels(sources) {
   return (sources || []).filter(
-    (s) => s.status === 'success' && s.model_category === 'financial_scam' && !s.corroborated,
+    (s) => s.status === 'success' && NEEDS_RED_FLAG.includes(s.model_category) && !s.corroborated,
   ).length
+}
+
+// Where a misinformation result came from, in words.
+function sourceName(source, { capital = false } = {}) {
+  const name = source === 'caption' ? 'a post caption'
+    : source === 'reel_speech' ? 'what was said in a reel'
+    : 'the bio'
+  return capital ? name.charAt(0).toUpperCase() + name.slice(1) : name
 }
 
 // ---- Plain-language interpretation helpers ----
@@ -38,10 +49,22 @@ function describeFollowRatio(ratio, followersCount) {
 
 function describeEngagementRate(rate, benchmark, tier) {
   const relation = rate >= benchmark * 1.5 ? 'well above' : rate >= benchmark ? 'at or above' : rate >= benchmark * 0.5 ? 'somewhat below' : 'far below'
-  return `On average, ${rate}% of this account's followers interact with each post. For an account this size (the "${tier}" tier), a typical rate is around ${benchmark}%, so this account sits ${relation} what's normal for its size.`
+  return `On average, ${rate}% of this account's followers interact with each post. For an account this size (the "${tier}" tier), the industry median is ${benchmark}% (HypeAuditor's 2026 study of 88.7 million Instagram influencers), so this account sits ${relation} what's normal for its size. Brand and news pages usually sit lower than influencers.`
 }
 
-function describeLikeCommentRatio(ratio) {
+// True when no comment numbers can be trusted: the creator turned comments
+// off (the backend marks it), or, on scans saved before that marker existed,
+// every recent post shows exactly zero comments.
+function commentsUnavailable(result) {
+  if (result.engagement_analysis?.comments_off) return true
+  const posts = result.engagement_data?.posts || []
+  return posts.length >= 3 && posts.every((p) => !p.comments)
+}
+
+function describeLikeCommentRatio(ratio, noComments) {
+  if (noComments || ratio === null || ratio === undefined) {
+    return 'No comments were visible on any recent post (the creator has turned comments off or restricted them), so likes-per-comment wasn’t judged. Zero comments here is a setting, not a sign of fake engagement.'
+  }
   if (ratio > 500) {
     return `For every comment, this account gets about ${Math.round(ratio).toLocaleString()} likes, an unusually extreme gap that can indicate comments aren't organic.`
   }
@@ -83,13 +106,18 @@ function buildSummary(result) {
     const checked = misinfoSources.length
     const scope = `${checked} text${checked === 1 ? '' : 's'}`
     if (misinfo.misinformation_flag) {
-      const where = misinfo.source === 'caption' ? 'a caption' : 'the bio'
-      parts.push(`${String(misinfo.primary_category).replace(/_/g, ' ')} flagged in ${where} (${scope} checked)`)
+      parts.push(`${String(misinfo.primary_category).replace(/_/g, ' ')} flagged in ${sourceName(misinfo.source)} (${scope} checked)`)
     } else {
       parts.push(`no misinformation across ${scope} checked`)
     }
   } else {
-    parts.push('no bio or caption text was available to check')
+    parts.push('no bio, caption or reel speech was available to check')
+  }
+
+  // Reel speech (Video-to-Text): only mentioned when reels were listened to.
+  const vt = result.video_transcription
+  if (vt && vt.reels_listened > 0) {
+    parts.push(`${vt.reels_listened} reel${vt.reels_listened === 1 ? ' was' : 's were'} listened to (speech from ${vt.reels_counted} counted)`)
   }
 
   // Only mentioned when the bio actually claims something, since "no
@@ -101,6 +129,14 @@ function buildSummary(result) {
       : st === 'not_found' ? 'not found in the doctor registers'
       : 'not checkable'
     parts.push(`bio claims ${cred.claims_found.join(', ')} (${how})`)
+  }
+
+  // Profile picture (Deepfake Scanner): only mentioned when it gave a verdict.
+  const df = result.deepfake_analysis
+  if (df && df.status === 'success' && (df.band === 'real' || df.band === 'fake')) {
+    parts.push(df.band === 'fake'
+      ? `the profile picture looks AI-generated or heavily retouched (${Math.round(df.p_ai * 100)}% AI-like)`
+      : 'the profile picture looks like a real photo')
   }
 
   const last = parts.pop()
@@ -115,8 +151,26 @@ const MODULES = {
   engagement: { title: 'Engagement', kind: 'RULES', kindTone: 'outline', swatch: 'rs-sw-blue' },
   misinformation: { title: 'Misinformation', kind: 'AI + RULES', kindTone: 'ink', swatch: 'rs-sw-pink' },
   credential: { title: 'Credential claims', kind: 'RULES', kindTone: 'outline', swatch: 'rs-sw-orange' },
+  deepfake: { title: 'Profile picture', kind: 'AI MODEL', kindTone: 'ink', swatch: 'rs-sw-teal' },
 }
-const MODULE_ORDER = ['fake_follower', 'engagement', 'misinformation', 'credential']
+const MODULE_ORDER = ['fake_follower', 'engagement', 'misinformation', 'credential', 'deepfake']
+
+// What the Deepfake Scanner found, in words (backend/deepfake_detector.py).
+function deepfakeView(df) {
+  if (!df) return { value: 'n/a', sub: 'not checked on this older scan', chip: null, tone: 'neutral' }
+  if (df.status === 'skipped') return { value: 'None', sub: 'the account has no profile picture', chip: null, tone: 'neutral' }
+  if (df.status !== 'success') return { value: 'n/a', sub: df.message || 'the picture couldn’t be checked', chip: 'Not checked', tone: 'neutral' }
+  switch (df.band) {
+    case 'fake':
+      return { value: `${Math.round(df.p_ai * 100)}% AI`, sub: 'looks AI-generated or heavily retouched', chip: 'Looks AI-made', tone: 'bad' }
+    case 'real':
+      return { value: `${Math.round((1 - df.p_ai) * 100)}% real`, sub: 'the face looks like a real photo', chip: 'Real photo', tone: 'ok' }
+    case 'uncertain':
+      return { value: 'Unsure', sub: df.message, chip: 'No verdict', tone: 'neutral' }
+    default:
+      return { value: 'No face', sub: 'logo, pet or scenery, so the AI-face check doesn’t apply', chip: null, tone: 'neutral' }
+  }
+}
 
 // The real 0-100 score each module contributed. Newer scans carry these
 // from the backend; older saved scans are rebuilt from the same fields the
@@ -150,7 +204,9 @@ function ScoreComposition({ result, onPick }) {
   }))
   const weighted = Math.round(rows.reduce((s, r) => s + (r.weight * r.score) / 100, 0) * 10) / 10
   const final = result.trust_score.trust_score
-  const capped = result.fake_follower_analysis.bot_percentage >= 85 && final < weighted
+  const killedBy = result.trust_score.killswitch
+    || (result.fake_follower_analysis.bot_percentage >= 85 ? 'fake_account' : null)
+  const capped = Boolean(killedBy) && final < weighted
 
   return (
     <div className="rs-comp">
@@ -182,14 +238,20 @@ function ScoreComposition({ result, onPick }) {
           <strong className="tl-mono">{weighted}</strong>
         </div>
       </div>
-      {capped && (
+      {capped && killedBy === 'fake_account' && (
         <p className="tl-alert tl-alert-bad rs-comp-note">
           The fake-account model is {result.fake_follower_analysis.bot_percentage}% sure this account itself is fake, which
           triggers the kill switch: the score is capped at 15 no matter how the other checks came out.
         </p>
       )}
+      {capped && killedBy === 'ai_face' && (
+        <p className="tl-alert tl-alert-bad rs-comp-note">
+          The profile picture is {Math.round(result.deepfake_analysis.p_ai * 100)}% likely an AI-generated face, which triggers
+          the kill switch: the score is capped at 15 no matter how the other checks came out.
+        </p>
+      )}
       <p className="rs-comp-foot">
-        Weights change from scan to scan: a check that couldn’t run (no text to read, no credential claimed) hands its
+        Weights change from scan to scan: a check that couldn’t run (no text to read, no credential claimed, no face in the picture) hands its
         share to the checks that did, so the weights always add up to 100% of real signal.
       </p>
     </div>
@@ -260,6 +322,7 @@ function ModuleCards({ result, onOpen }) {
   const misinfoRan = misinfo && misinfo.status === 'success'
   const credClaimed = cred && cred.claims_found && cred.claims_found.length > 0
   const credCheck = credentialCheck(cred)
+  const df = deepfakeView(result.deepfake_analysis)
 
   return (
     <div className="rs-mods">
@@ -293,9 +356,9 @@ function ModuleCards({ result, onOpen }) {
           sub={
             misinfoRan
               ? (misinfo.misinformation_flag
-                ? `${String(misinfo.primary_category).replace(/_/g, ' ')} in ${misinfo.source === 'caption' ? 'a caption' : 'the bio'} (${sources.length} texts read)`
-                : `nothing concerning in ${sources.length} text${sources.length === 1 ? '' : 's'}${setAside ? `; ${setAside} unsupported AI “scam” label${setAside === 1 ? '' : 's'} set aside` : ''}`)
-              : 'No bio or caption text to read'
+                ? `${String(misinfo.primary_category).replace(/_/g, ' ')} in ${sourceName(misinfo.source)} (${sources.length} texts read)`
+                : `nothing concerning in ${sources.length} text${sources.length === 1 ? '' : 's'}${setAside ? `; ${setAside} unsupported AI label${setAside === 1 ? '' : 's'} set aside` : ''}`)
+              : 'No bio, caption or reel speech to read'
           }
           chip={misinfoRan ? (misinfo.misinformation_flag ? 'Flagged' : 'Credible') : null}
           chipTone={misinfoRan ? (misinfo.misinformation_flag ? 'bad' : 'ok') : 'neutral'}
@@ -313,6 +376,18 @@ function ModuleCards({ result, onOpen }) {
           chipTone={credClaimed ? credCheck.tone : 'neutral'}
           weight={weights.credential}
           inactive={!credClaimed || !credCheck.scored}
+          onOpen={onOpen}
+        />
+      </Reveal>
+      <Reveal delay={320}>
+        <ModuleCard
+          id="deepfake"
+          value={df.value}
+          sub={df.sub}
+          chip={df.chip}
+          chipTone={df.tone}
+          weight={weights.deepfake}
+          inactive={!('deepfake' in weights)}
           onOpen={onOpen}
         />
       </Reveal>
@@ -380,6 +455,8 @@ function ScoreBreakdown({ result }) {
 
   const ffScore = Math.round(100 - ff.bot_percentage)
   const misinfoScore = misinfoApplicable ? Math.round(100 - misinfo.risk_score) : null
+  const df = result.deepfake_analysis
+  const deepfakeScored = 'deepfake' in weights
   const setAside = uncorroboratedScamLabels(misinfoSources)
 
   return (
@@ -393,7 +470,9 @@ function ScoreBreakdown({ result }) {
         badgeTone={toneFromColor(ff.color)}
         explanation={
           'A trained model judges whether this account itself looks like a fake or spam account, from its own profile ' +
-          '(followers, following, posts, photo, bio, username). It does not look at the individual followers. ' +
+          '(followers, following, posts, photo, bio, username). It does not check the individual followers: Instagram ' +
+          'blocks outside tools from reading follower lists, so no service can inspect them one by one. A genuine ' +
+          'account can still have bought or bot followers; the engagement check is the signal for that. ' +
           describeFollowRatio(ff.follower_follow_ratio, followersCount)
         }
         metrics={[
@@ -411,11 +490,11 @@ function ScoreBreakdown({ result }) {
         weight={weights.engagement ?? 0}
         badgeText={eng.status}
         badgeTone={toneFromColor(eng.color)}
-        explanation={engagementMeasured ? `${describeEngagementRate(eng.engagement_rate, eng.benchmark, eng.tier)} ${describeLikeCommentRatio(eng.like_comment_ratio)}` : null}
+        explanation={engagementMeasured ? `${describeEngagementRate(eng.engagement_rate, eng.benchmark, eng.tier)} ${describeLikeCommentRatio(eng.like_comment_ratio, commentsUnavailable(result))}` : null}
         metrics={engagementMeasured ? [
           ['Engagement rate', `${eng.engagement_rate}%`],
           ['Benchmark for its size', `${eng.benchmark}% (${eng.tier} tier)`],
-          ['Like-to-comment ratio', eng.like_comment_ratio],
+          ['Like-to-comment ratio', commentsUnavailable(result) ? 'Not judged (comments off)' : eng.like_comment_ratio],
         ] : []}
         inactiveNote={engagementMeasured ? null :
           'Instagram didn’t return any posts for this account on this scan, so there was nothing to measure. Its weight went to the checks that did run, rather than treating “no data” as “no engagement”.'}
@@ -423,34 +502,34 @@ function ScoreBreakdown({ result }) {
 
       <BreakdownModule
         id="misinformation"
-        title="Misinformation (bio + captions)"
+        title="Misinformation (bio, captions and reel speech)"
         score={misinfoScore}
         weight={weights.misinformation ?? 0}
         badgeText={misinfoApplicable ? (misinfo.misinformation_flag ? 'Flagged' : 'Credible') : null}
         badgeTone={misinfoApplicable && misinfo.misinformation_flag ? 'bad' : 'ok'}
         explanation={misinfoApplicable ? (
-          `Checked ${misinfoSources.length} piece${misinfoSources.length === 1 ? '' : 's'} of text (bio + recent post captions) with an AI classifier, ` +
+          `Checked ${misinfoSources.length} piece${misinfoSources.length === 1 ? '' : 's'} of text (bio, recent post captions and the clear speech in recent reels) with an AI classifier, ` +
           'cross-checked against rule-based scam patterns (such as "guaranteed returns", impossible claims and disguised links). ' +
           (misinfo.misinformation_flag
-            ? `The worst result came from ${misinfo.source === 'caption' ? 'a post caption' : 'the bio'}: "${misinfo.text_preview}", counted as "${misinfo.primary_category.replace(/_/g, ' ')}". ${misinfo.note || ''}`
+            ? `The worst result came from ${sourceName(misinfo.source)}: "${misinfo.text_preview}", counted as "${misinfo.primary_category.replace(/_/g, ' ')}". ${misinfo.note || ''}`
             : 'Nothing concerning was counted.') +
           (setAside > 0
-            ? ` The AI also labelled ${setAside} ${setAside === 1 ? 'text' : 'texts'} "financial scam" without any concrete scam wording in ${setAside === 1 ? 'it' : 'them'}; ` +
-              "those labels weren't counted, because that part of the AI was trained on SMS spam and mistakes ordinary adverts for scams."
+            ? ` The AI also labelled ${setAside} ${setAside === 1 ? 'text' : 'texts'} "financial scam", "health misinformation" or "Urdu misinformation" without any concrete scam or cure wording in ${setAside === 1 ? 'it' : 'them'}; ` +
+              "those labels weren't counted: on real Instagram text they mostly fire on ordinary adverts, news and any Urdu writing."
             : '')
         ) : null}
         metrics={misinfoApplicable ? [
-          ['Worst result source', misinfo.source === 'caption' ? 'Post caption' : 'Bio'],
+          ['Worst result source', sourceName(misinfo.source, { capital: true })],
           ['Counted as', misinfo.primary_category?.replace(/_/g, ' ')],
           ['AI label on its own', misinfo.model_category?.replace(/_/g, ' ') ?? 'n/a'],
           ['Scam patterns found', misinfo.red_flags?.length ? misinfo.red_flags.map((f) => f.title).join(', ') : 'none'],
           ['Risk score', `${misinfo.risk_score}/100`],
           ...misinfoSources
             .filter((s) => s.status === 'success' && s.misinformation_flag && s !== misinfo)
-            .map((s) => [`Also counted (${s.source})`, `"${s.text_preview}", ${s.primary_category.replace(/_/g, ' ')}`]),
+            .map((s) => [`Also counted (${sourceName(s.source)})`, `"${s.text_preview}", ${s.primary_category.replace(/_/g, ' ')}`]),
         ] : []}
         inactiveNote={misinfoApplicable ? null :
-          'This profile had no bio and no post captions to check, so its weight went to the checks that did run rather than guessing a score. (Speech in reels is the one input from the scope document that isn’t wired in yet.)'}
+          'This profile had no bio, no post captions and no clear reel speech to check, so its weight went to the checks that did run rather than guessing a score.'}
       />
 
       <BreakdownModule
@@ -474,9 +553,32 @@ function ScoreBreakdown({ result }) {
           : 'No professional credential claims (such as "Dr.", "CFA", "MBBS") were found in the bio, so its weight went to the checks that did run rather than guessing a score.')}
       />
 
+      <BreakdownModule
+        id="deepfake"
+        title="Profile picture (Deepfake Scanner)"
+        score={deepfakeScored ? Math.round(100 - df.image_risk) : null}
+        weight={weights.deepfake ?? 0}
+        badgeText={deepfakeScored ? deepfakeView(df).chip : null}
+        badgeTone={deepfakeView(df).tone}
+        explanation={deepfakeScored
+          ? 'A face detector finds the face in the profile picture, a pretrained image model (CLIP) turns it into numbers, and our ' +
+            'own classifier, trained on about 39,000 real and AI-made faces (StyleGAN, Stable Diffusion, inpainting, face-swaps), judges ' +
+            `whether it is AI-generated: ${Math.round(df.p_ai * 100)}% likely here. A real photo reused by a fake account still ` +
+            'looks real to this check; catching that needs a reverse image search.'
+          : null}
+        metrics={deepfakeScored ? [
+          ['Likelihood AI-generated', `${Math.round(df.p_ai * 1000) / 10}%`],
+          ['Face size judged', `${df.face_size} px`],
+          ['Picture size', `${df.image_size} px`],
+          ['Kill switch', df.killswitch ? 'Triggered' : (df.killswitch_available ? 'Not triggered' : 'Off (not earned in testing)')],
+        ] : []}
+        inactiveNote={deepfakeScored ? null :
+          `The profile picture wasn’t scored: ${deepfakeView(df).sub}. Its weight went to the checks that did run rather than guessing a score.`}
+      />
+
       <p className="rs-bd-foot">
-        Deepfake Scanner and Follower Spike Detection are in the original scope document’s weight table but aren’t built
-        yet. They’re not part of this calculation at all, not even at a placeholder value.
+        Follower Spike Detection is in the original scope document’s weight table but isn’t built. It’s not part of this
+        calculation at all, not even at a placeholder value.
       </p>
     </div>
   )
@@ -494,6 +596,12 @@ function ScanLog({ result }) {
     ['Posts on profile', result.raw_profile_data.posts?.toLocaleString?.() ?? 'n/a'],
     ['Fake-account likelihood', `${result.fake_follower_analysis.bot_percentage}%`],
     ['Texts read for misinformation', String((result.misinformation_sources || []).length)],
+    ...(result.video_transcription
+      ? [['Reels listened to', `${result.video_transcription.reels_listened} of ${result.video_transcription.reels_with_sound} with sound`]]
+      : []),
+    ...(result.deepfake_analysis
+      ? [['Profile picture', deepfakeView(result.deepfake_analysis).chip || deepfakeView(result.deepfake_analysis).value]]
+      : []),
     ['Instagram verification', result.is_verified ? 'Verified account' : 'Not verified'],
   ]
   const [shown, setShown] = useState(0)
@@ -519,6 +627,110 @@ function ScanLog({ result }) {
         ))}
       </ul>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Video-to-Text (Module 12): what was said in the reels
+// ---------------------------------------------------------------------------
+const QUALITY = {
+  good: { chip: 'Clear speech', tone: 'ok' },
+  rough: { chip: 'Unclear speech', tone: 'warn' },
+  none: { chip: 'No speech', tone: 'outline' },
+}
+
+function ReelVerdict({ item }) {
+  if (!item.available) return <p className="rs-reel-status">{item.not_counted_reason || item.error}</p>
+  if (item.counted) {
+    const a = item.assessment
+    return (
+      <p className="rs-reel-status">
+        <span className={`tl-chip tl-chip-${a.misinformation_flag ? 'bad' : 'ok'}`}>
+          {a.misinformation_flag ? String(a.primary_category).replace(/_/g, ' ') : 'Credible'}
+        </span>
+        Checked for misinformation like a caption{a.red_flags?.length ? `: ${a.red_flags.map((f) => f.title.toLowerCase()).join(', ')}` : ''}.
+        Risk {a.risk_score}/100.
+      </p>
+    )
+  }
+  return (
+    <p className="rs-reel-status">
+      {item.assessment && (
+        <span className="tl-chip tl-chip-outline">AI said: {String(item.assessment.primary_category).replace(/_/g, ' ')}</span>
+      )}
+      Not scored: {item.not_counted_reason}.
+    </p>
+  )
+}
+
+function ReelCard({ item }) {
+  const q = QUALITY[item.quality] || null
+  return (
+    <article className="rs-reel tl-card">
+      <header className="rs-reel-head">
+        <a className="rs-reel-link tl-mono" href={item.url} target="_blank" rel="noopener noreferrer">
+          reel/{item.code} ↗
+        </a>
+        <span className="rs-reel-chips">
+          {item.submitted && <span className="tl-chip tl-chip-ink">The reel you pasted</span>}
+          {item.available && item.language_name && (
+            <span className="tl-chip tl-chip-outline">{item.language_name}</span>
+          )}
+          {item.available && q && <span className={`tl-chip tl-chip-${q.tone}`}>{q.chip}</span>}
+          {!item.available && <span className="tl-chip tl-chip-outline">Not listened to</span>}
+        </span>
+      </header>
+
+      {item.available && item.text && (
+        <blockquote className="rs-reel-text" dir="auto" lang={item.language || undefined}>{item.text}</blockquote>
+      )}
+      {item.available && !item.text && <p className="rs-reel-empty">{item.quality_note}</p>}
+
+      <ReelVerdict item={item} />
+
+      {item.available && (
+        <footer className="rs-reel-foot tl-mono">
+          {item.listened_seconds}s heard{item.audio_seconds > item.listened_seconds ? ` of ${Math.round(item.audio_seconds)}s` : ''}
+          {' · '}{item.engine}{item.via ? ` · ${item.via}` : ''}
+          {item.language_corrected ? ' · labelled Hindi, written as Urdu' : ''}
+          {item.script_converted ? ' · Hindi script converted' : ''}
+        </footer>
+      )}
+    </article>
+  )
+}
+
+function ReelSpeech({ result }) {
+  const vt = result.video_transcription
+  if (!vt) return null   // scans saved before this module existed
+  return (
+    <section className="tl-band rs-reels">
+      <div className="tl-wrap">
+        <div className="rs-reels-head">
+          <div>
+            <span className="tl-eyebrow">Video-to-Text</span>
+            <h2 className="tl-display rs-sec-title">What the reels<br />actually say.</h2>
+          </div>
+          <div className="rs-reels-copy">
+            <p className="tl-lede">
+              A scam pitched out loud never appears in a caption. So Whisper, a pretrained speech model, listens to the
+              first {Math.round(vt.seconds_per_reel)} seconds of this account’s newest reels and writes down what is said.
+              Clear English speech is checked by the same misinformation model as the captions. Urdu speech is checked too,
+              but only counts when concrete scam wording backs the model up. Other languages, and unclear speech, are
+              shown but never scored, because the model was only trained on English and Urdu.
+            </p>
+            <p className="rs-reels-msg">{vt.message}</p>
+          </div>
+        </div>
+        {vt.items.length > 0 && (
+          <div className="rs-reels-list">
+            {vt.items.map((item, i) => (
+              <Reveal key={item.code} delay={i * 80}><ReelCard item={item} /></Reveal>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -593,6 +805,19 @@ function ResultView({ result }) {
               </div>
             </div>
 
+            {result.submitted_post && (
+              <p className="tl-alert tl-alert-grad rs-submitted">
+                <span>
+                  You pasted a link to{' '}
+                  <a href={result.submitted_post.url} target="_blank" rel="noopener noreferrer">
+                    {result.submitted_post.is_video === false ? 'a post' : 'a reel'}
+                  </a>{' '}
+                  by @{result.username}, so this is that account’s Trust Score
+                  {result.submitted_post.is_video ? ', and that reel was listened to first' : ''}.
+                </span>
+              </p>
+            )}
+
             <h1 className="tl-display rs-verdict">{verdict}.</h1>
 
             <div className="rs-summary">
@@ -603,7 +828,7 @@ function ResultView({ result }) {
             {correction && (
               <p className="tl-alert tl-alert-grad rs-correction">
                 <span>
-                  <strong>Corrected after review.</strong> A reviewer upheld a dispute on this scan and set the score to{' '}
+                  <strong>Corrected after review.</strong> A reviewer upheld a report on this scan and set the score to{' '}
                   <strong>{correction.trust_score} ({correction.verdict})</strong>. The original result the models gave is shown
                   below, unchanged.
                 </span>
@@ -615,6 +840,7 @@ function ResultView({ result }) {
               <button className="tl-btn tl-btn-outline" onClick={() => navigate('/comparison', { state: { a: result.username } })}>Compare</button>
               <button className="tl-btn tl-btn-soft" onClick={() => navigate(scanPath(result.username))}>Re-scan</button>
             </div>
+            <ReportActions result={result} />
           </div>
 
           <div className="rs-hero-side">
@@ -628,7 +854,7 @@ function ResultView({ result }) {
         <div className="tl-wrap">
           <div className="rs-sec-head">
             <div>
-              <span className="tl-eyebrow">Four checks</span>
+              <span className="tl-eyebrow">{result.deepfake_analysis ? 'Five checks' : 'Four checks'}</span>
               <h2 className="tl-display rs-sec-title">Where the score<br />came from.</h2>
             </div>
             <ScanLog result={result} />
@@ -638,6 +864,8 @@ function ResultView({ result }) {
           <ModuleCards result={result} onOpen={openModule} />
         </div>
       </section>
+
+      <ReelSpeech result={result} />
 
       <section className="tl-band rs-breakdown" ref={breakdownRef}>
         <div className="tl-wrap-narrow">
@@ -668,7 +896,7 @@ function ResultView({ result }) {
                 <strong>Compare side by side</strong><span>Put @{result.username} against another account</span>
               </Link>
               <Link to="/dashboard" className="rs-next-link tl-card tl-card-hover">
-                <strong>Your scan history</strong><span>Every scan, and any disputes you’ve filed</span>
+                <strong>Your scan history</strong><span>Every scan, and any reports you’ve filed</span>
               </Link>
             </div>
           </div>
@@ -696,8 +924,8 @@ function Results() {
   // background and prefer it once it arrives — router state is only used to
   // paint instantly before that lands. State alone isn't reliable once a
   // scan id exists: a hard reload keeps the browser's OWN history.state from
-  // before a dispute was filed (found live — filing a dispute, then
-  // reloading, kept showing "not yet disputed" because of this), and a link
+  // before a report was filed (found live — filing a report, then
+  // reloading, kept showing "not yet reported" because of this), and a link
   // from the Dashboard carries no state at all. Costs no RapidAPI quota.
   const needFetch = Boolean(id) && Boolean(user)
   useEffect(() => {

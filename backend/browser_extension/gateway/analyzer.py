@@ -45,6 +45,7 @@ HIGH_FLAGS = {
     "health_claim",          # "cures diabetes" — the flag the category model misses
     "impossible_claim",      # arithmetic that cannot be true
     "link_risk",             # a link to a known-bad or disguised destination
+    "prize_scam",            # "you have won a free iPhone, text WIN to 80082"
 }
 
 MEDIUM_FLAGS = {"urgency", "engagement_bait", "phone_number"}
@@ -316,6 +317,21 @@ def build_verdict(classification: dict, account: dict, transcript: dict,
         reasons.insert(0, "Only the caption and on-screen text were read — "
                           "nobody has listened to what is said in this video.")
 
+    # The same rule for the account: if the account that posted this couldn't
+    # be checked (no profile data, e.g. the data service's monthly limit was
+    # used up), "Looks OK - Nothing suspicious found" is false reassurance -
+    # fake-account, engagement, profile-picture and credential checks never ran.
+    # Found 2026-12-09 on a real reel: green "Looks OK", "Content only 99".
+    # Only the reassuring direction is downgraded; a warning from the content
+    # itself still stands.
+    account_missing = (not account.get("available")) and level == "clean" and not partial_reel
+    if account_missing:
+        level = "unknown"
+        headline = "Content looks fine, account not checked"
+        reasons = [r for r in reasons if not r.startswith("No scam patterns")]
+        reasons.insert(0, "No scam patterns were found in what was read, but the account "
+                          "that posted it couldn't be checked, so there is no Trust Score.")
+
     notes: list[str] = []
     if uncorroborated_category:
         notes.append(
@@ -357,6 +373,7 @@ def build_verdict(classification: dict, account: dict, transcript: dict,
             "is_reel": is_reel,
             "speech_read": speech_read,
             "account_read": bool(account.get("available")),
+            "account_missing": account_missing,
             "partial": partial_reel,
         },
         "text_analyzed": text_used,
@@ -371,6 +388,7 @@ _FLAG_HEADLINE = {
     "health_claim": "unsupported health claims",
     "impossible_claim": "claims that cannot be true",
     "link_risk": "a suspicious link",
+    "prize_scam": "a fake prize or lottery win",
     "phone_number": "a phone number to contact",
     "urgency": "pressure tactics",
     "engagement_bait": "engagement bait",

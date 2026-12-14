@@ -37,7 +37,7 @@ def _find_backend_dir() -> Path:
 
 BACKEND_DIR = _find_backend_dir()
 if str(BACKEND_DIR) not in sys.path:
-    sys.path.insert(0, str(BACKEND_DIR))
+    sys.path.append(str(BACKEND_DIR))   # after the gateway's own files: both folders have a main.py
 
 _IMPORT_ERROR: str | None = None
 try:
@@ -86,9 +86,11 @@ async def _cached(key: str, ttl: float, fetch) -> dict:
         try:
             try:
                 data = await asyncio.to_thread(fetch)
-            except Exception:
-                # RapidAPI occasionally returns an incomplete answer (seen:
-                # a profile with no follower count) that is fine a second later.
+            except TimeoutError:
+                # Only a network stall is retried here: RapidAPI doesn't charge
+                # for those. Every answered request IS charged, even "not found"
+                # or an incomplete reply, and retrying those used to burn the
+                # free plan's 20 a month in a few reels (found 2026-12-09).
                 await asyncio.sleep(1)
                 data = await asyncio.to_thread(fetch)
             result = {"available": True, **data}
@@ -197,6 +199,9 @@ def clean_page_media(item: dict | None) -> dict | None:
         "is_video": bool(video_url) or bool(item.get("is_video")),
         "has_audio": bool(item.get("has_audio", bool(video_url))),
         "video_url": video_url,
+        # Audio-only track from Instagram's own streaming manifest, when the
+        # page had it: a fraction of the size of the video. Same host check.
+        "audio_url": _safe_video_url(str(item.get("audio_url") or "")),
         "like_count": _int(item.get("like_count")),
         "comment_count": _int(item.get("comment_count")),
         "source": "page",

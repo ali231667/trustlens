@@ -91,6 +91,14 @@ def fakes(monkeypatch):
     monkeypatch.setattr(clients, "classify_text", classify_text)
     monkeypatch.setattr(reel_audio, "transcribe", transcribe)
     monkeypatch.setattr(reel_audio, "cached", lambda code: heard.get(code))
+
+    # Never reach a real website backend from a test.
+    async def check_picture(url):
+        calls.setdefault("pictures", []).append(url)
+        return dict(calls.get("picture_result") or {"status": "skipped", "band": None,
+                                                       "image_risk": None, "killswitch": False})
+    monkeypatch.setattr(clients, "check_picture", check_picture)
+    calls["heard"] = heard
     return calls
 
 
@@ -203,7 +211,9 @@ def test_missing_profile_is_refused_not_zero_filled(monkeypatch):
             return {"error": "Invalid or missing username or user does not exist on Instagram"}
 
     monkeypatch.setattr(data_ingestion.requests, "post", lambda *a, **k: Resp())
-    with pytest.raises(Exception, match="does not exist"):
+    # Its own error type, so the website can say "check the spelling" rather
+    # than "try again" — see ScanPage.jsx.
+    with pytest.raises(data_ingestion.ProfileNotFoundError, match="no public Instagram account"):
         data_ingestion.fetch_instagram_profile("ghost_account")
 
 
@@ -354,7 +364,10 @@ def test_misinformation_in_the_reel_lowers_the_score(api, fakes, monkeypatch):
                      "category_scores": {"credible": 0.05, "health_misinformation": 0.9,
                                          "financial_scam": 0.01, "political_propaganda": 0.02,
                                          "sensational_clickbait": 0.02}}
-    bad = _score_for(api, fakes, monkeypatch, model=misinfo_model)
+    # A health label only counts when the text backs it (misinfo_assessment,
+    # 2026-12-08), so the caption carries a real health-scam claim.
+    bad = _score_for(api, fakes, monkeypatch, model=misinfo_model,
+                     caption="This herbal tea cures diabetes in 7 days, doctors hate it")
     assert bad["score"] < clean["score"] - 20
     assert bad["trust_score"]["module_scores"]["misinformation"] <= 20
 
@@ -386,3 +399,206 @@ def test_unclear_speech_is_shown_but_never_scored(api, fakes, monkeypatch):
     assert v["transcript"]["not_counted"] is True
     assert v["coverage"]["speech_read"] is True        # it WAS listened to
     assert any("unclear" in n for n in v["not_checked"])
+
+
+# --------------------------------------------------------------------------- #
+# 2026-09-28: shared models, "Scan this reel" warm-up, audio-only track
+# --------------------------------------------------------------------------- #
+import asyncio  # noqa: E402
+
+import httpx  # noqa: E402
+
+
+def test_model_service_moves_on_only_when_nothing_is_listening(monkeypatch):
+    calls = []
+
+    class FakeClient:
+        def __init__(self, *a, **k): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+
+        async def post(self, url, json=None):
+            calls.append(url)
+            if url.startswith("http://first"):
+                raise httpx.ConnectError("refused")
+            return httpx.Response(200, json={"ok": True}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(clients.httpx, "AsyncClient", FakeClient)
+    svc = clients._Service("x", ["http://first", "http://second"])
+    r = asyncio.run(svc.post("/check-text", {}, 5))
+    assert r.status_code == 200 and svc.current == "http://second"
+    calls.clear()
+    asyncio.run(svc.post("/check-text", {}, 5))
+    assert calls == ["http://second/check-text"]      # remembered, no retrying the dead one
+
+
+def test_default_model_addresses_prefer_the_shared_website_copy(monkeypatch):
+    import config
+    assert config._urls("", ["http://a", "http://b"]) == ["http://a", "http://b"]
+    # an old .env pointing at 8001 is tried first but the others stay as fallbacks
+    assert config._urls("http://127.0.0.1:8001", ["http://w", "http://127.0.0.1:8001"]) == \
+        ["http://127.0.0.1:8001", "http://w"]
+
+
+def test_warm_spends_no_rapidapi_requests_and_runs_no_model(api, fakes):
+    """Found 2026-12-09: warming fetched profile + posts (+ a post lookup) from
+    RapidAPI for every reel you paused on, and used up the free plan's 20
+    requests a month without a single Scan press. Now it only keeps the page's
+    own (free) data."""
+    instagram_data._cache.clear()
+    page = dict(MEDIA, code="ABCdef123")
+    r = api.post("/warm", json={"page_url": REEL, "username": "real_creator", "media": page}).json()
+    assert r["warming"] == "ABCdef123"
+    import time as _t
+    _t.sleep(0.2)
+    assert fakes["profile"] == [] and not fakes.get("engagement") and not fakes.get("rapidapi_media")
+    assert fakes["listen"] == 0 and fakes["predict"] == [] and fakes["classify"] == []
+
+
+def test_unchecked_account_never_gives_a_reassuring_score(api, fakes, monkeypatch):
+    """Real badge 2026-12-09: account fetch failed (RapidAPI quota), content
+    clean -> green 'Looks OK - Nothing suspicious found' and 'Content only 99'."""
+    async def no_profile(username):
+        return {"available": False, "error": "The Instagram data service's monthly request "
+                                             "limit is used up (RapidAPI plan quota). It resets in about 3 days."}
+    monkeypatch.setattr(instagram_data, "get_profile", no_profile)
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True, "transcribe": True}).json()
+    assert v["level"] == "unknown"
+    assert v["score"] is None and v["score_label"] == "Not scored"
+    assert v["headline"] == "Content looks fine, account not checked"
+    assert v["coverage"]["account_missing"] is True
+    assert any("monthly request limit" in n for n in v["not_checked"])
+    assert not any(r.startswith("No scam patterns found") for r in v["reasons"])
+
+
+def test_only_network_stalls_are_retried_never_answered_requests(monkeypatch):
+    """Every answered RapidAPI request is charged, even 'not found'."""
+    import asyncio
+    calls = []
+
+    def refused():
+        calls.append(1)
+        raise data_ingestion.ProfileNotFoundError("no such account")
+    instagram_data._cache.clear()
+    out = asyncio.run(instagram_data._cached("profile:x", 60, refused))
+    assert out["available"] is False and len(calls) == 1
+
+    calls.clear()
+
+    def stalled_then_ok():
+        calls.append(1)
+        if len(calls) == 1:
+            raise TimeoutError("stall")
+        return {"followers": 1}
+    out = asyncio.run(instagram_data._cached("profile:y", 60, stalled_then_ok))
+    assert out["available"] is True and len(calls) == 2
+
+
+def test_audio_track_is_heard_first_and_the_video_is_the_fallback(monkeypatch):
+    reel_audio._cache.clear()
+    tried = []
+
+    def fake_once(url, code, on_screen, progress, started):
+        tried.append(url)
+        if "audio" in url:
+            raise RuntimeError("audio track wouldn't decode")
+        return {"available": True, "text": "hi", "no_speech": False, "is_reliable": True}
+
+    monkeypatch.setattr(reel_audio, "_listen_once", fake_once)
+    monkeypatch.setattr(reel_audio, "_IMPORT_ERROR", None)
+    r = reel_audio.transcribe("Zz1", ["https://x.cdninstagram.com/audio.mp4",
+                                      "https://x.cdninstagram.com/video.mp4"], lambda *a: None)
+    assert tried == ["https://x.cdninstagram.com/audio.mp4", "https://x.cdninstagram.com/video.mp4"]
+    assert r["available"] and r["via"] == "video file"
+    reel_audio._cache.clear()
+
+
+def test_listen_urls_put_the_small_audio_track_first():
+    assert main._listen_urls({"audio_url": "A", "video_url": "V"}) == ["A", "V"]
+    assert main._listen_urls({"video_url": "V"}) == ["V"]
+
+
+def test_audio_link_from_the_page_gets_the_same_host_check():
+    item = instagram_data.clean_page_media(dict(PAGE_ITEM, audio_url="https://evil.example/a.mp4"))
+    assert item["audio_url"] == ""
+    item = instagram_data.clean_page_media(dict(PAGE_ITEM, audio_url="https://scontent.cdninstagram.com/a.mp4"))
+    assert item["audio_url"].endswith("/a.mp4")
+
+
+def test_badge_verdict_combines_flags_from_every_text():
+    a = {"available": True, "post_risk_score": 10, "category": "credible",
+         "red_flags": [{"type": "urgency", "detail": "x"}]}
+    b = {"available": True, "post_risk_score": 90, "category": "financial_scam",
+         "red_flags": [{"type": "financial_promise", "detail": "y"}]}
+    c = main._combine([a, b])
+    assert c["category"] == "financial_scam"
+    assert {f["type"] for f in c["red_flags"]} == {"urgency", "financial_promise"}
+
+
+
+# --------------------------------------------------------------------------- #
+# Same rules as the website (2026-12-08): speech languages, Urdu labels,
+# the profile picture as the fifth check, comments turned off.
+# --------------------------------------------------------------------------- #
+def _heard(fakes, code, **t):
+    fakes["heard"][code] = {"available": True, "no_speech": False, "confidence": 0.95,
+                            "quality": "good", "is_reliable": True, **t}
+
+
+def test_speech_in_a_language_the_model_never_learned_is_shown_not_scored(api, fakes):
+    _heard(fakes, "ABCdef123", text="Hoje eu mostro a minha rotina da manha", language="pt",
+           language_name="Portuguese")
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True}).json()
+    assert v["transcript"]["not_counted"] is True
+    assert "Portuguese" in v["transcript"]["not_counted_reason"]
+    assert "speech" not in v["text_sources"]
+
+
+def test_urdu_speech_warning_label_needs_a_red_flag(api, fakes, monkeypatch):
+    urdu = "aaj hum apne ghar ka khana banayenge aur sab ko dikhayenge kaise banta hai"
+    _heard(fakes, "ABCdef123", text=urdu, language="ur", language_name="Urdu")
+
+    async def classify_text(text):
+        if text == urdu:
+            m = {"status": "success", "primary_category": "urdu_misinformation", "confidence": 0.99,
+                 "risk_score": 99, "category_scores": {"credible": 0.01, "urdu_misinformation": 0.99}}
+            return {"available": True, "category": "urdu_misinformation", "confidence": 0.99,
+                    "post_risk_score": 99, "red_flags": [], "model_result": m}
+        return {"available": True, "category": "credible", "confidence": 0.9, "post_risk_score": 5,
+                "red_flags": [], "model_result": dict(MODEL_CLEAN)}
+    monkeypatch.setattr(clients, "classify_text", classify_text)
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True}).json()
+    assert v["transcript"]["not_counted"] is True and "Urdu" in v["transcript"]["not_counted_reason"]
+    assert "speech" not in v["text_sources"]
+
+
+def test_clear_english_speech_still_counts(api, fakes):
+    _heard(fakes, "ABCdef123", text="Today I share my simple morning routine with you all", language="en")
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True}).json()
+    assert "speech" in v["text_sources"] and not v["transcript"].get("not_counted")
+
+
+def test_profile_picture_is_the_fifth_check_like_on_the_website(api, fakes):
+    fakes["picture_result"] = {"status": "success", "band": "fake", "p_ai": 0.97, "image_risk": 97,
+                               "killswitch": False}
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True, "transcribe": True}).json()
+    assert "deepfake" in v["trust_score"]["weights_used"]
+    assert v["trust_score"]["module_scores"]["deepfake"] == 3
+    assert v["profile_picture"]["band"] == "fake"
+    assert any(b["module"] == "deepfake" and b["label"] == "Profile picture" for b in v["score_breakdown"])
+
+
+def test_no_face_in_the_picture_leaves_it_out(api, fakes):
+    fakes["picture_result"] = {"status": "success", "band": "not_applicable", "p_ai": None,
+                               "image_risk": None, "killswitch": False}
+    v = api.post("/analyze", json={"page_url": REEL, "is_reel": True, "transcribe": True}).json()
+    assert "deepfake" not in v["trust_score"]["weights_used"]
+
+
+def test_comments_turned_off_is_not_read_as_missing_engagement():
+    import scoring
+    r = scoring.engagement({"available": True, "followers": 300_000, "posts": 50},
+                           {"available": True, "avg_likes": 9000, "avg_comments": 0,
+                            "posts_analyzed": 12, "comments_off": True})
+    assert r["like_comment_ratio"] is None
+    assert "Large account with almost no comments" not in r["flags"]
