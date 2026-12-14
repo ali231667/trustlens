@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<mxfile host="app.diagrams.net" modified="2026-12-14T19:24:55.792152+00:00" agent="TrustLens FYP SDS generator" version="24.7.17" type="device">
+<mxfile host="app.diagrams.net" modified="2026-12-14T20:12:19.608701+00:00" agent="TrustLens FYP SDS generator" version="24.7.17" type="device">
   <diagram id="trustlens-01" name="01-use-case">
     <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="980" math="0" shadow="0">
       <root>
@@ -11,7 +11,7 @@
         <mxCell id="system_boundary" value="TrustLens Platform" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#183153;fillColor=#FFFFFF;fontColor=#183153;fontSize=17;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="250" y="105" width="990" height="785" as="geometry" />
         </mxCell>
-        <mxCell id="user" value="Registered User" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
+        <mxCell id="user" value="Personal / Creator /&lt;br&gt;Brand account" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
           <mxGeometry x="55" y="390" width="150" height="100" as="geometry" />
         </mxCell>
         <mxCell id="admin" value="Administrator" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;" vertex="1" parent="1">
@@ -29,7 +29,7 @@
         <mxCell id="uc_auth" value="Create account / verify email /&lt;br&gt;sign in" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=14;shape=ellipse;" vertex="1" parent="1">
           <mxGeometry x="315" y="175" width="270" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="uc_scan" value="Run authenticated profile scan" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=14;shape=ellipse;" vertex="1" parent="1">
+        <mxCell id="uc_scan" value="Run authenticated multi-signal&lt;br&gt;profile scan" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=14;shape=ellipse;" vertex="1" parent="1">
           <mxGeometry x="650" y="175" width="270" height="90" as="geometry" />
         </mxCell>
         <mxCell id="uc_review" value="View score and analysis details" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=14;shape=ellipse;" vertex="1" parent="1">
@@ -59,7 +59,7 @@
         <mxCell id="uc_extension" value="Check Instagram post / reel&lt;br&gt;and show local badge" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=14;shape=ellipse;" vertex="1" parent="1">
           <mxGeometry x="955" y="700" width="245" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="note" value="Live scans require an active authenticated user. The browser extension is Instagram-only and uses a separate local gateway." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
+        <mxCell id="note" value="The integrated profile-image authenticity check runs within the TrustLens scan pipeline and contributes when a face receives a clear verdict." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="300" y="835" width="870" height="38" as="geometry" />
         </mxCell>
         <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=none;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user" target="uc_auth">
@@ -112,59 +112,47 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 2. TrustLens system architecture&lt;br&gt;Primary website and companion extension are separate execution paths." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 2. TrustLens system architecture&lt;br&gt;The profile-image check is an integrated part of the shared TrustLens analysis pipeline." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="web_boundary" value="PRIMARY TRUSTLENS WEB APPLICATION" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#183153;fillColor=#FFFFFF;fontColor=#183153;fontSize=16;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="60" y="110" width="920" height="740" as="geometry" />
+        <mxCell id="web_boundary" value="TRUSTLENS APPLICATION — WEB, API AND ANALYSIS" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#183153;fillColor=#FFFFFF;fontColor=#183153;fontSize=16;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="900" height="850" as="geometry" />
         </mxCell>
         <mxCell id="browser" value="User / Admin&lt;br&gt;Browser" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="95" y="170" width="160" height="90" as="geometry" />
+          <mxGeometry x="95" y="160" width="160" height="80" as="geometry" />
         </mxCell>
         <mxCell id="react" value="React + Vite&lt;br&gt;Presentation layer" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="340" y="170" width="225" height="90" as="geometry" />
+          <mxGeometry x="330" y="160" width="220" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="api" value="FastAPI&lt;br&gt;API + auth + admin routes" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="665" y="170" width="265" height="90" as="geometry" />
+        <mxCell id="api" value="FastAPI :8000&lt;br&gt;shared scan service + mounted /ext/*&lt;br&gt;auth + admin routes" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="155" width="270" height="95" as="geometry" />
         </mxCell>
         <mxCell id="ingest" value="Instagram data adapter&lt;br&gt;RapidAPI profile / posts" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="110" y="355" width="235" height="105" as="geometry" />
+          <mxGeometry x="95" y="330" width="230" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="fake" value="Account authenticity&lt;br&gt;Random Forest" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="390" y="355" width="220" height="100" as="geometry" />
+        <mxCell id="analysis" value="Integrated TrustLens analysis&lt;br&gt;account authenticity · engagement&lt;br&gt;misinformation · credentials&lt;br&gt;profile-image AI authenticity" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="365" y="330" width="330" height="125" as="geometry" />
         </mxCell>
-        <mxCell id="eng" value="Engagement Analyzer" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="680" y="355" width="220" height="100" as="geometry" />
-        </mxCell>
-        <mxCell id="misinfo" value="Misinformation assessment&lt;br&gt;XLM-RoBERTa + rules" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="110" y="545" width="265" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="credential" value="Credential extraction /&lt;br&gt;PMDC + US NPI checks" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="415" y="545" width="235" height="105" as="geometry" />
-        </mxCell>
-        <mxCell id="score" value="Trust Score&lt;br&gt;(normalized applicable weights)" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="700" y="545" width="230" height="105" as="geometry" />
+        <mxCell id="score" value="Trust Score engine&lt;br&gt;applicable weights + guarded caps" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="365" y="550" width="330" height="85" as="geometry" />
         </mxCell>
         <mxCell id="db" value="SQLAlchemy persistence&lt;br&gt;SQLite by default" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="440" y="715" width="285" height="85" as="geometry" />
+          <mxGeometry x="360" y="815" width="310" height="75" as="geometry" />
         </mxCell>
-        <mxCell id="extension_boundary" value="INSTAGRAM BROWSER EXTENSION PATH" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#FFFFFF;fontColor=#13877E;fontSize=15;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="1010" y="110" width="535" height="440" as="geometry" />
+        <mxCell id="extension_boundary" value="INSTAGRAM BROWSER EXTENSION CLIENT" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#FFFFFF;fontColor=#13877E;fontSize=15;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="110" width="545" height="430" as="geometry" />
         </mxCell>
         <mxCell id="instagram" value="Instagram page&lt;br&gt;(MV3 page hook)" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1040" y="165" width="175" height="85" as="geometry" />
+          <mxGeometry x="1030" y="165" width="175" height="75" as="geometry" />
         </mxCell>
         <mxCell id="mv3" value="Chrome MV3 extension&lt;br&gt;content + background" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1290" y="165" width="220" height="85" as="geometry" />
+          <mxGeometry x="1290" y="165" width="220" height="75" as="geometry" />
         </mxCell>
-        <mxCell id="gateway" value="Local gateway :8100&lt;br&gt;orchestration + score" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1120" y="315" width="250" height="95" as="geometry" />
+        <mxCell id="gateway" value="Local gateway :8100&lt;br&gt;orchestration + badge" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1140" y="300" width="250" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="whisper" value="faster-whisper&lt;br&gt;in-process (optional audio)" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1025" y="455" width="205" height="70" as="geometry" />
-        </mxCell>
-        <mxCell id="model_services" value="Local model APIs&lt;br&gt;:8001 text / :8002 account" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1290" y="455" width="220" height="70" as="geometry" />
+        <mxCell id="whisper" value="faster-whisper&lt;br&gt;in-process audio check" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="440" width="205" height="65" as="geometry" />
         </mxCell>
         <mxCell id="rapid" value="RapidAPI&lt;br&gt;Instagram scraper" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1050" y="620" width="200" height="80" as="geometry" />
@@ -172,73 +160,46 @@
         <mxCell id="smtp" value="SMTP email&lt;br&gt;verification" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1290" y="620" width="205" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="detector_boundary" value="SEPARATE COMPANION DEMO — NOT IN LIVE WEB SCORE" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B64B4B;fillColor=#F9EAEA;fontColor=#B64B4B;fontSize=13;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="1010" y="760" width="535" height="150" as="geometry" />
-        </mxCell>
-        <mxCell id="image_detector" value="Standalone Streamlit image detector&lt;br&gt;face crop → frozen CLIP encoder → classifier probe&lt;br&gt;Independent repository; no live scoring integration" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B64B4B;fillColor=#F9EAEA;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1030" y="805" width="495" height="82" as="geometry" />
-        </mxCell>
-        <mxCell id="e1" value="HTTPS / web UI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="browser" target="react">
+        <mxCell id="e1" value="HTTPS" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="browser" target="react">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="JSON API + bearer token" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="react" target="api">
+        <mxCell id="e2" value="JSON + JWT" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="react" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="fetch profile / posts" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="ingest">
+        <mxCell id="e3" value="scan request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="ingest">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="profile features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="fake">
+        <mxCell id="e4" value="profile + media" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="analysis">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="recent post metrics" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="eng">
+        <mxCell id="e5" value="only applicable real signals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="analysis" target="score">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" value="bio + captions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="misinfo">
+        <mxCell id="e6" value="persist scan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="score" target="db">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e7" value="bio + identity" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="credential">
+        <mxCell id="e7" value="score result" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="score" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e8" value="account score" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="fake" target="score">
+        <mxCell id="e8" value="page data / badge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="instagram" target="mv3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e9" value="engagement score" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="eng" target="score">
+        <mxCell id="e9" value="HTTP localhost" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="mv3" target="gateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e10" value="worst applicable result" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="misinfo" target="score">
+        <mxCell id="e10" value="audio" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="claim confidence, if present" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="credential" target="score">
+        <mxCell id="e11" value="HTTP /ext/*" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="users / scans / appeals / audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="db">
+        <mxCell id="e12" value="RapidAPI enrichment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rapid">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e13" value="score + module breakdown" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="score" target="api">
+        <mxCell id="e13" value="RapidAPI" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="rapid">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e14" value="page data / badge" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="instagram" target="mv3">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e15" value="HTTP localhost" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="mv3" target="gateway">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e16" value="audio transcript" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e17" value="text + profile features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="model_services">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e18" value="shared project models" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="model_services" target="fake">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e19" value="RapidAPI enrichment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="ingest">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e20" value="external request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="rapid">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e21" value="send verification code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="smtp">
+        <mxCell id="e14" value="email code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="api" target="smtp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
@@ -252,13 +213,13 @@
         <mxCell id="page_title" value="Figure 3. TrustLens class and service design&lt;br&gt;ORM entities are implementation classes; service facades summarize module operations." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1430" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="user" value="User &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ full_name: str&lt;br&gt;+ email: str [unique]&lt;br&gt;+ password_hash: str&lt;br&gt;+ email_verified: bool&lt;br&gt;+ role: user | admin&lt;br&gt;+ is_active: bool&lt;br&gt;+ created_at, last_login_at&lt;br&gt;--------------------&lt;br&gt;+ create account / sign in&lt;br&gt;+ request own scan history" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+        <mxCell id="user" value="User &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ full_name: str&lt;br&gt;+ email: str [unique]&lt;br&gt;+ password_hash: str&lt;br&gt;+ email_verified: bool&lt;br&gt;+ role: user | admin&lt;br&gt;+ account_type: personal | creator | brand&lt;br&gt;+ is_active: bool&lt;br&gt;+ created_at, last_login_at&lt;br&gt;--------------------&lt;br&gt;+ create account / sign in&lt;br&gt;+ access account-type tools" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="55" y="115" width="370" height="310" as="geometry" />
         </mxCell>
         <mxCell id="verification" value="VerificationCode &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ user_id: int [FK]&lt;br&gt;+ code: str&lt;br&gt;+ created_at, expires_at&lt;br&gt;+ used: bool&lt;br&gt;--------------------&lt;br&gt;+ consume once before expiry" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="485" y="115" width="340" height="245" as="geometry" />
         </mxCell>
-        <mxCell id="scan" value="ScanHistory &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ user_id: int [FK, nullable]&lt;br&gt;+ username, full_name&lt;br&gt;+ followers, is_verified&lt;br&gt;+ trust_score, verdict, color&lt;br&gt;+ bot_percentage&lt;br&gt;+ engagement_score&lt;br&gt;+ misinformation_flag&lt;br&gt;+ raw_result, scanned_at&lt;br&gt;+ corrected_trust_score&lt;br&gt;+ corrected_verdict&lt;br&gt;+ deepfake_* [legacy nullable]&lt;br&gt;--------------------&lt;br&gt;+ preserve original score&lt;br&gt;+ store correction separately" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
+        <mxCell id="scan" value="ScanHistory &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ user_id: int [FK, nullable]&lt;br&gt;+ username, full_name&lt;br&gt;+ followers, is_verified&lt;br&gt;+ trust_score, verdict, color&lt;br&gt;+ bot_percentage&lt;br&gt;+ engagement_score&lt;br&gt;+ misinformation_flag&lt;br&gt;+ raw_result, scanned_at&lt;br&gt;+ corrected_trust_score&lt;br&gt;        + corrected_verdict&lt;br&gt;+ deepfake_band, deepfake_image_risk&lt;br&gt;+ source: web | watchlist | bulk | api | creator&lt;br&gt;--------------------&lt;br&gt;+ preserve original score&lt;br&gt;+ store correction separately" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="880" y="115" width="490" height="405" as="geometry" />
         </mxCell>
         <mxCell id="appeal" value="Appeal &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ scan_id: int [FK]&lt;br&gt;+ user_id: int [FK]&lt;br&gt;+ reason, evidence_url&lt;br&gt;+ status: pending | upheld | rejected&lt;br&gt;+ created_at, resolved_at&lt;br&gt;+ resolved_by: int [FK, nullable]&lt;br&gt;+ admin_note&lt;br&gt;+ corrected_trust_score&lt;br&gt;+ module_at_fault&lt;br&gt;--------------------&lt;br&gt;+ submit once per scan&lt;br&gt;+ resolve as admin" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
@@ -267,13 +228,13 @@
         <mxCell id="audit" value="AuditLog &amp;lt;&amp;lt;ORM&amp;gt;&amp;gt;&lt;br&gt;--------------------&lt;br&gt;+ id: int [PK]&lt;br&gt;+ admin_id: int [FK, nullable]&lt;br&gt;+ action, target_type&lt;br&gt;+ target_id, details&lt;br&gt;+ created_at&lt;br&gt;--------------------&lt;br&gt;+ record admin actions" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;" vertex="1" parent="1">
           <mxGeometry x="530" y="630" width="340" height="245" as="geometry" />
         </mxCell>
-        <mxCell id="api_service" value="&amp;lt;&amp;lt;module&amp;gt;&amp;gt; main.py / FastAPI&lt;br&gt;+ signup(), verify_email(), login()&lt;br&gt;+ analyze_profile_live()&lt;br&gt;+ get_scan_history(), get_saved_result()&lt;br&gt;+ create_appeal(), my_appeals()" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+        <mxCell id="api_service" value="&amp;lt;&amp;lt;module&amp;gt;&amp;gt; FastAPI + scan_service.py&lt;br&gt;+ run_scan() / analyze_username()&lt;br&gt;+ shared pipeline includes profile-image check&lt;br&gt;+ persist scores and analysis results" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1000" y="620" width="420" height="125" as="geometry" />
         </mxCell>
         <mxCell id="admin_service" value="&amp;lt;&amp;lt;modules&amp;gt;&amp;gt; auth.py + admin.py&lt;br&gt;+ require_admin()&lt;br&gt;+ manage users / roles&lt;br&gt;+ list and resolve appeals&lt;br&gt;+ export upheld feedback&lt;br&gt;+ write AuditLog" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1000" y="780" width="420" height="115" as="geometry" />
         </mxCell>
-        <mxCell id="note" value="Trust-score calculations and API handlers are module functions, not ORM methods. Service boxes are tagged as modules to avoid implying otherwise. Legacy deepfake columns are not live score inputs." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
+        <mxCell id="note" value="The profile-image check is executed by the shared backend scan pipeline. A clear face verdict contributes to scoring; absent, uncertain or failed checks are excluded." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
           <mxGeometry x="70" y="925" width="1350" height="42" as="geometry" />
         </mxCell>
         <mxCell id="e1" value="1 — 0..* codes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="user" target="verification">
@@ -314,7 +275,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 4.1. Sequence — authenticated live profile scan&lt;br&gt;Profile and engagement fetches run in parallel; score uses only applicable implemented modules." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 4.1. Sequence — authenticated live profile scan&lt;br&gt;The integrated profile-image check runs with the other scan analyses; only applicable signals are scored." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
         <mxCell id="user" value="Registered User" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
@@ -329,7 +290,7 @@
         <mxCell id="data" value="RapidAPI adapter" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="841.0" y="105" width="200" height="75" as="geometry" />
         </mxCell>
-        <mxCell id="modules" value="Analysis modules" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+        <mxCell id="modules" value="Shared TrustLens&lt;br&gt;scan pipeline" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1123.0" y="105" width="200" height="75" as="geometry" />
         </mxCell>
         <mxCell id="db" value="SQLAlchemy / DB" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
@@ -410,13 +371,13 @@
             <mxPoint x="659.0" y="500" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e13" value="Run applicable analysis modules" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e13" value="Run shared scan pipeline, incl. profile-image check" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="659.0" y="555" as="sourcePoint" />
             <mxPoint x="1223.0" y="555" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e14" value="Module outputs; skip inapplicable checks" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e14" value="Integrated check results; skip inapplicable signals" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1223.0" y="610" as="sourcePoint" />
             <mxPoint x="659.0" y="610" as="targetPoint" />
@@ -624,7 +585,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 4.3. Sequence — Instagram extension post/reel check&lt;br&gt;A separate local path; it does not call the website&amp;#x27;s /analyze-live endpoint." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 4.3. Sequence — Instagram extension post/reel check&lt;br&gt;The extension&amp;#x27;s profile-image check calls the same TrustLens backend pipeline used by web scans." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
         <mxCell id="ig" value="Instagram page" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
@@ -639,7 +600,7 @@
         <mxCell id="rapid" value="RapidAPI adapter" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="841.0" y="105" width="200" height="75" as="geometry" />
         </mxCell>
-        <mxCell id="models" value="Model APIs&lt;br&gt;:8001 / :8002" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+        <mxCell id="api" value="TrustLens API&lt;br&gt;:8000" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1123.0" y="105" width="200" height="75" as="geometry" />
         </mxCell>
         <mxCell id="whisper" value="faster-whisper&lt;br&gt;in-process" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
@@ -692,68 +653,80 @@
         </mxCell>
         <mxCell id="e8" value="POST /analyze (URL + validated page data)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="377.0" y="276" as="sourcePoint" />
-            <mxPoint x="659.0" y="276" as="targetPoint" />
+            <mxPoint x="377.0" y="270" as="sourcePoint" />
+            <mxPoint x="659.0" y="270" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e9" value="Use page/cache or RapidAPI fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="332" as="sourcePoint" />
-            <mxPoint x="941.0" y="332" as="targetPoint" />
+            <mxPoint x="659.0" y="320" as="sourcePoint" />
+            <mxPoint x="941.0" y="320" as="targetPoint" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e10" value="Caption, author, profile + engagement" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="941.0" y="388" as="sourcePoint" />
-            <mxPoint x="659.0" y="388" as="targetPoint" />
+            <mxPoint x="941.0" y="370" as="sourcePoint" />
+            <mxPoint x="659.0" y="370" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e11" value="Classify text + predict account" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e11" value="Call /ext/classifier + /ext/account" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="444" as="sourcePoint" />
-            <mxPoint x="1223.0" y="444" as="targetPoint" />
+            <mxPoint x="659.0" y="420" as="sourcePoint" />
+            <mxPoint x="1223.0" y="420" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e12" value="Transcribe audio when enabled / available" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e12" value="Call /ext/picture for profile photo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="500" as="sourcePoint" />
-            <mxPoint x="1505.0" y="500" as="targetPoint" />
+            <mxPoint x="659.0" y="470" as="sourcePoint" />
+            <mxPoint x="1223.0" y="470" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e13" value="Transcript / no-speech / unavailable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e13" value="Shared TrustLens model + image results" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="1505.0" y="556" as="sourcePoint" />
-            <mxPoint x="659.0" y="556" as="targetPoint" />
+            <mxPoint x="1223.0" y="520" as="sourcePoint" />
+            <mxPoint x="659.0" y="520" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e14" value="Combine modules; normalize Trust Score" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=none;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e14" value="Transcribe audio when enabled / available" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="612" as="sourcePoint" />
-            <mxPoint x="659.0" y="612" as="targetPoint" />
+            <mxPoint x="659.0" y="570" as="sourcePoint" />
+            <mxPoint x="1505.0" y="570" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e15" value="Return verdict, coverage + breakdown" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e15" value="Transcript / no-speech / unavailable" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="668" as="sourcePoint" />
-            <mxPoint x="377.0" y="668" as="targetPoint" />
+            <mxPoint x="1505.0" y="620" as="sourcePoint" />
+            <mxPoint x="659.0" y="620" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e16" value="Render collapsed badge; expand on click" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e16" value="Combine applicable checks into badge score" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=none;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="377.0" y="724" as="sourcePoint" />
-            <mxPoint x="95.0" y="724" as="targetPoint" />
+            <mxPoint x="659.0" y="670" as="sourcePoint" />
+            <mxPoint x="659.0" y="670" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e17" value="Optional POST /explain on user request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e17" value="Return verdict, coverage + breakdown" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="377.0" y="780" as="sourcePoint" />
-            <mxPoint x="659.0" y="780" as="targetPoint" />
+            <mxPoint x="659.0" y="720" as="sourcePoint" />
+            <mxPoint x="377.0" y="720" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e18" value="Gemini explanation or rule-based fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+        <mxCell id="e18" value="Render collapsed badge; expand on click" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="659.0" y="836" as="sourcePoint" />
-            <mxPoint x="377.0" y="836" as="targetPoint" />
+            <mxPoint x="377.0" y="770" as="sourcePoint" />
+            <mxPoint x="95.0" y="770" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e19" value="Optional POST /explain on user request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="377.0" y="820" as="sourcePoint" />
+            <mxPoint x="659.0" y="820" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e20" value="Gemini explanation or rule-based fallback" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="659.0" y="870" as="sourcePoint" />
+            <mxPoint x="377.0" y="870" as="targetPoint" />
           </mxGeometry>
         </mxCell>
       </root>
@@ -764,7 +737,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 5. Activity — authenticated live scan&lt;br&gt;The flow distinguishes missing evidence from a negative model result." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 5. Activity — authenticated live scan&lt;br&gt;The shared scan includes profile-image analysis and distinguishes missing evidence from a negative result." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1380" height="56" as="geometry" />
         </mxCell>
         <mxCell id="lane_user" value="User / React UI" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#C7D3DF;fillColor=#F8FAFC;fontColor=#65758B;fontSize=14;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
@@ -803,7 +776,7 @@
         <mxCell id="fetch_err" value="Return explicit data error" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B64B4B;fillColor=#F9EAEA;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="900" y="470" width="240" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="analyze" value="Compute account authenticity&lt;br&gt;and engagement" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
+        <mxCell id="analyze" value="Run integrated account, engagement&lt;br&gt;and profile-image analyses" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="470" y="490" width="290" height="75" as="geometry" />
         </mxCell>
         <mxCell id="text_dec" value="Bio / captions&lt;br&gt;available?" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=13;shape=rhombus;" vertex="1" parent="1">
@@ -821,7 +794,7 @@
         <mxCell id="cred" value="Extract claim and check&lt;br&gt;applicable registers" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="950" y="710" width="280" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="score" value="Renormalize weights across&lt;br&gt;applicable modules; apply bot cap" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
+        <mxCell id="score" value="Renormalize weights across applicable&lt;br&gt;checks; apply earned safety caps" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="470" y="825" width="335" height="70" as="geometry" />
         </mxCell>
         <mxCell id="save" value="Save original score + raw result&lt;br&gt;in scan_history" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
@@ -951,7 +924,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 7. TrustLens component diagram&lt;br&gt;The website, extension gateway and standalone detector are distinct components." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 7. TrustLens component diagram&lt;br&gt;The integrated analysis pipeline, including profile-image AI checks, is part of the main backend." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
         <mxCell id="web" value="WEB APPLICATION — React client + FastAPI backend" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#183153;fillColor=#FFFFFF;fontColor=#183153;fontSize=15;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
@@ -966,7 +939,7 @@
         <mxCell id="ingest" value="Data ingestion&lt;br&gt;RapidAPI profile / posts /&lt;br&gt;comments" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="75" y="360" width="240" height="105" as="geometry" />
         </mxCell>
-        <mxCell id="analysis" value="Analysis modules&lt;br&gt;RF account model / engagement /&lt;br&gt;hybrid misinformation / credentials" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
+        <mxCell id="analysis" value="Shared scan pipeline&lt;br&gt;RF account / engagement /&lt;br&gt;hybrid misinformation / credentials /&lt;br&gt;profile-image AI authenticity" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=12;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="405" y="345" width="300" height="130" as="geometry" />
         </mxCell>
         <mxCell id="score" value="Trust Score engine&lt;br&gt;applicable weights + bot cap" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
@@ -990,12 +963,6 @@
         <mxCell id="gateway" value="Local Gateway :8100&lt;br&gt;analyzer + score + cache" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="870" y="330" width="350" height="100" as="geometry" />
         </mxCell>
-        <mxCell id="post_checker" value="Post checker :8001&lt;br&gt;XLM-RoBERTa + red flags" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="815" y="535" width="200" height="95" as="geometry" />
-        </mxCell>
-        <mxCell id="account_model" value="Account model :8002&lt;br&gt;shared Random Forest" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="1040" y="535" width="195" height="95" as="geometry" />
-        </mxCell>
         <mxCell id="whisper" value="Whisper transcription&lt;br&gt;in-process in gateway" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="900" y="720" width="260" height="85" as="geometry" />
         </mxCell>
@@ -1004,9 +971,6 @@
         </mxCell>
         <mxCell id="gemini" value="Optional Gemini&lt;br&gt;explanation" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1305" y="355" width="225" height="85" as="geometry" />
-        </mxCell>
-        <mxCell id="standalone" value="SEPARATE REPOSITORY — NOT CONNECTED TO LIVE SCORING" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B64B4B;fillColor=#F9EAEA;fontColor=#B64B4B;fontSize=13;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="790" y="935" width="740" height="78" as="geometry" />
         </mxCell>
         <mxCell id="e1" value="JSON + Bearer token" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ui" target="api">
           <mxGeometry relative="1" as="geometry" />
@@ -1035,28 +999,19 @@
         <mxCell id="e9" value="localhost HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="mv3" target="gateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e10" value="text" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="post_checker">
+        <mxCell id="e10" value="shared /ext/classifier, /ext/account and /ext/picture routes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="api">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="profile features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="account_model">
+        <mxCell id="e11" value="reel audio" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e12" value="reel audio" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
+        <mxCell id="e12" value="provider calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="rapid">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e13" value="reuses backend classifier" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="post_checker" target="analysis">
+        <mxCell id="e13" value="fallback / enrich" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rapid">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e14" value="reuses RF model" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="account_model" target="analysis">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e15" value="provider calls" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="ingest" target="rapid">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e16" value="fallback / enrich" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rapid">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e17" value="only on Why? request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="gemini">
+        <mxCell id="e14" value="only on Why? request" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="gemini">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
@@ -1067,7 +1022,7 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 8. TrustLens deployment diagram&lt;br&gt;Ports and process boundaries reflect the current local/demo setup." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+        <mxCell id="page_title" value="Figure 8. TrustLens deployment diagram&lt;br&gt;The profile-image model and its assets run inside the TrustLens FastAPI backend." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
         <mxCell id="client_node" value="CLIENT DEVICE" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#FFFFFF;fontColor=#13877E;fontSize=15;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
@@ -1088,7 +1043,7 @@
         <mxCell id="frontend_host" value="React frontend&lt;br&gt;Vite :5173 (development)" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="555" y="175" width="250" height="80" as="geometry" />
         </mxCell>
-        <mxCell id="backend" value="Main FastAPI backend&lt;br&gt;:8000&lt;br&gt;Auth + scanner + admin routes" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
+        <mxCell id="backend" value="Main FastAPI backend :8000&lt;br&gt;Auth + shared scan pipeline&lt;br&gt;profile-image model in-process" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="855" y="170" width="270" height="105" as="geometry" />
         </mxCell>
         <mxCell id="sqlite" value="SQLite trustlens.db&lt;br&gt;SQLAlchemy" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
@@ -1096,12 +1051,6 @@
         </mxCell>
         <mxCell id="gateway" value="Extension gateway :8100&lt;br&gt;FastAPI orchestration" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="555" y="480" width="250" height="95" as="geometry" />
-        </mxCell>
-        <mxCell id="checker" value="Post checker :8001&lt;br&gt;XLM-RoBERTa" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="855" y="465" width="270" height="75" as="geometry" />
-        </mxCell>
-        <mxCell id="rf" value="Account model :8002&lt;br&gt;Random Forest" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
-          <mxGeometry x="855" y="575" width="270" height="75" as="geometry" />
         </mxCell>
         <mxCell id="whisper" value="Whisper base / CPU&lt;br&gt;embedded in gateway process" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="555" y="670" width="250" height="80" as="geometry" />
@@ -1118,9 +1067,6 @@
         <mxCell id="gemini" value="Gemini API&lt;br&gt;optional extension explanation" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=15;rounded=1;" vertex="1" parent="1">
           <mxGeometry x="1240" y="495" width="280" height="85" as="geometry" />
         </mxCell>
-        <mxCell id="detector_host" value="INDEPENDENT COMPANION DEMO&lt;br&gt;Standalone Streamlit / hosted image detector&lt;br&gt;frozen CLIP encoder + classifier probe&lt;br&gt;No deployment connector to live TrustLens score" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B64B4B;fillColor=#F9EAEA;fontColor=#B64B4B;fontSize=12;rounded=0;dashed=1;align=left;verticalAlign=top;spacingLeft=12;spacingTop=8;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="1230" y="700" width="300" height="150" as="geometry" />
-        </mxCell>
         <mxCell id="e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="operator" target="browser">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
@@ -1136,72 +1082,119 @@
         <mxCell id="e5" value="localhost HTTP" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="extension" target="gateway">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" value="HTTP :8001" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="checker">
+        <mxCell id="e6" value="HTTP localhost :8000; shared /ext/* routes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="backend">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e7" value="HTTP :8002" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rf">
+        <mxCell id="e7" value="in-process inference" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e8" value="in-process inference" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="whisper">
+        <mxCell id="e8" value="site scans" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="backend" target="rapidapi">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e9" value="site scans" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="backend" target="rapidapi">
+        <mxCell id="e9" value="extension enrichment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rapidapi">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e10" value="extension enrichment" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="rapidapi">
+        <mxCell id="e10" value="verification email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="backend" target="smtp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e11" value="verification email" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="backend" target="smtp">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e12" value="user-requested explanation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="gemini">
+        <mxCell id="e11" value="user-requested explanation" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8291A3;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="gateway" target="gemini">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="trustlens-11" name="11-er">
-    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1650" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1020" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="page_title" value="Figure 9. TrustLens ER / database design&lt;br&gt;Tables and nullable fields reflect backend/database.py; SQLite is the default SQLAlchemy target." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
-          <mxGeometry x="35" y="18" width="1580" height="56" as="geometry" />
+        <mxCell id="page_title" value="Figure 9. TrustLens ER / database design&lt;br&gt;Core identity, scanning and appeal entities; profile-image results are stored with each scan." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="18" width="1530" height="56" as="geometry" />
         </mxCell>
-        <mxCell id="users" value="USERS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;    full_name VARCHAR&lt;br&gt;UQ  email VARCHAR&lt;br&gt;    password_hash VARCHAR&lt;br&gt;    email_verified BOOLEAN&lt;br&gt;    role VARCHAR (user/admin)&lt;br&gt;    is_active BOOLEAN&lt;br&gt;    created_at DATETIME&lt;br&gt;    last_login_at DATETIME NULL" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
-          <mxGeometry x="55" y="160" width="420" height="335" as="geometry" />
+        <mxCell id="users" value="USERS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;UQ  email VARCHAR&lt;br&gt;    full_name, password_hash&lt;br&gt;    email_verified BOOLEAN&lt;br&gt;    role: user | admin&lt;br&gt;    account_type: personal | creator | brand&lt;br&gt;    is_active, created_at, last_login_at" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="55" y="145" width="390" height="285" as="geometry" />
         </mxCell>
-        <mxCell id="verification" value="VERIFICATION_CODES&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;    code VARCHAR&lt;br&gt;    created_at DATETIME&lt;br&gt;    expires_at DATETIME&lt;br&gt;    used BOOLEAN" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
-          <mxGeometry x="565" y="150" width="390" height="250" as="geometry" />
+        <mxCell id="verification" value="VERIFICATION_CODES&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;    code VARCHAR&lt;br&gt;    created_at, expires_at&lt;br&gt;    used BOOLEAN" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="55" y="555" width="390" height="230" as="geometry" />
         </mxCell>
-        <mxCell id="scans" value="SCAN_HISTORY&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id NULL&lt;br&gt;    username, full_name&lt;br&gt;    is_verified BOOLEAN&lt;br&gt;    followers INTEGER NULL&lt;br&gt;    trust_score FLOAT&lt;br&gt;    verdict, color VARCHAR&lt;br&gt;    bot_percentage FLOAT NULL&lt;br&gt;    engagement_score FLOAT NULL&lt;br&gt;    misinformation_flag BOOLEAN NULL&lt;br&gt;    raw_result TEXT&lt;br&gt;    scanned_at DATETIME&lt;br&gt;    corrected_trust_score FLOAT NULL&lt;br&gt;    corrected_verdict VARCHAR NULL&lt;br&gt;    deepfake_band / image_risk NULL*" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=12;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
-          <mxGeometry x="565" y="475" width="520" height="450" as="geometry" />
+        <mxCell id="scans" value="SCAN_HISTORY&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id NULL&lt;br&gt;    username, full_name, is_verified&lt;br&gt;    followers, trust_score, verdict&lt;br&gt;    bot_percentage, engagement_score&lt;br&gt;    misinformation_flag&lt;br&gt;    deepfake_band, deepfake_image_risk&lt;br&gt;    raw_result, scanned_at, source&lt;br&gt;    corrected_trust_score, corrected_verdict" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="535" y="450" width="480" height="365" as="geometry" />
         </mxCell>
-        <mxCell id="appeals" value="APPEALS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  scan_id → scan_history.id&lt;br&gt;FK  user_id → users.id&lt;br&gt;    reason TEXT&lt;br&gt;    evidence_url VARCHAR NULL&lt;br&gt;    status VARCHAR&lt;br&gt;    created_at DATETIME&lt;br&gt;    resolved_at DATETIME NULL&lt;br&gt;FK  resolved_by → users.id NULL&lt;br&gt;    admin_note TEXT NULL&lt;br&gt;    corrected_trust_score FLOAT NULL&lt;br&gt;    module_at_fault VARCHAR NULL" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=12;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
-          <mxGeometry x="1170" y="150" width="420" height="415" as="geometry" />
+        <mxCell id="appeals" value="APPEALS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  scan_id → scan_history.id&lt;br&gt;FK  user_id → users.id&lt;br&gt;FK  resolved_by → users.id NULL&lt;br&gt;    reason, evidence_url&lt;br&gt;    status, created_at, resolved_at&lt;br&gt;    admin_note, corrected_trust_score&lt;br&gt;    module_at_fault" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="145" width="430" height="340" as="geometry" />
         </mxCell>
-        <mxCell id="audit" value="AUDIT_LOG&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  admin_id → users.id NULL&lt;br&gt;    action VARCHAR&lt;br&gt;    target_type VARCHAR NULL&lt;br&gt;    target_id INTEGER NULL&lt;br&gt;    details TEXT NULL&lt;br&gt;    created_at DATETIME" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=13;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
-          <mxGeometry x="1170" y="665" width="420" height="270" as="geometry" />
+        <mxCell id="audit" value="AUDIT_LOG&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  admin_id → users.id NULL&lt;br&gt;    action, target_type, target_id&lt;br&gt;    details TEXT&lt;br&gt;    created_at DATETIME" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="1120" y="565" width="430" height="240" as="geometry" />
         </mxCell>
-        <mxCell id="note" value="* deepfake columns remain nullable legacy schema fields; the current live website scan and Trust Score do not use them. Appeal.scan_id is indexed but not UNIQUE; one-appeal-per-scan is checked in application code. Original score/verdict are preserved when an appeal is upheld." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
-          <mxGeometry x="85" y="975" width="1480" height="72" as="geometry" />
+        <mxCell id="note" value="deepfake_band / deepfake_image_risk and the full analysis payload are active scan results. A clear face verdict can affect the Trust Score; no-face, uncertain, or failed checks are excluded. Appeal uniqueness per scan is validated in application code, not by a database UNIQUE constraint." style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#65758B;fillColor=#F1F4F7;fontColor=#263648;fontSize=12;rounded=0;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="55" y="875" width="1495" height="65" as="geometry" />
         </mxCell>
-        <mxCell id="e1" value="1 : 0..* codes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="verification">
+        <mxCell id="e1" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="verification">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e2" value="1 : 0..*; scan owner is optional" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="scans">
+        <mxCell id="e2" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="scans">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e3" value="1 : 0..* filed_by" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="appeals">
+        <mxCell id="e3" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="appeals">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e4" value="1 : 0..1 enforced by API only" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scans" target="appeals">
+        <mxCell id="e4" value="0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scans" target="appeals">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e5" value="0..1 resolver per appeal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=1;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="appeals">
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="trustlens-12" name="12-er-account-features">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="980" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="page_title" value="Figure 9.2. TrustLens account-feature ER relationships&lt;br&gt;Supporting tables in the current SQLAlchemy schema; Users and ScanHistory are reference entities." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#183153;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="18" width="1430" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="users_ref" value="USERS (reference)&lt;br&gt;PK  id INTEGER" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="55" y="130" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="scans_ref" value="SCAN_HISTORY (reference)&lt;br&gt;PK  id INTEGER" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="55" y="415" width="330" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="watched" value="WATCHED_ACCOUNTS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;FK  last_scan_id → scan_history.id NULL&lt;br&gt;    username, created_at&lt;br&gt;    baseline_score, last_score&lt;br&gt;    last_verdict, last_checked_at, last_error" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="480" y="115" width="430" height="255" as="geometry" />
+        </mxCell>
+        <mxCell id="alerts" value="ALERTS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;FK  scan_id → scan_history.id NULL&lt;br&gt;    username, old_score, new_score&lt;br&gt;    old_verdict, new_verdict&lt;br&gt;    created_at, read, emailed" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#B98219;fillColor=#FBF3DF;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="115" width="420" height="235" as="geometry" />
+        </mxCell>
+        <mxCell id="api_keys" value="API_KEYS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;    name, prefix, key_hash&lt;br&gt;    created_at, last_used_at&lt;br&gt;    revoked BOOLEAN" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#3269A8;fillColor=#EAF1F8;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="435" width="420" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="claims" value="CREATOR_CLAIMS&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;FK  user_id → users.id&lt;br&gt;    username, code, status&lt;br&gt;    created_at, verified_at" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="480" y="470" width="430" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="badges" value="TRUST_BADGES&lt;br&gt;------------------------------&lt;br&gt;PK  id INTEGER&lt;br&gt;UQ  code VARCHAR&lt;br&gt;FK  user_id → users.id&lt;br&gt;FK  scan_id → scan_history.id&lt;br&gt;    username, trust_score, verdict&lt;br&gt;    issued_at, expires_at, revoked" style="html=1;whiteSpace=wrap;align=center;verticalAlign=middle;strokeColor=#13877E;fillColor=#E7F4F1;fontColor=#263648;fontSize=15;rounded=0;align=left;verticalAlign=top;spacingLeft=12;spacingTop=9;" vertex="1" parent="1">
+          <mxGeometry x="480" y="735" width="430" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users_ref" target="watched">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e6" value="1 : 0..* admin actions" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users" target="audit">
+        <mxCell id="e2" value="0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scans_ref" target="watched">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users_ref" target="alerts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="0..1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#B98219;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scans_ref" target="alerts">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3269A8;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users_ref" target="api_keys">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users_ref" target="claims">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="users_ref" target="badges">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="1:N" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#13877E;strokeWidth=1.5;dashed=0;endArrow=block;endFill=1;fontSize=12;fontColor=#405168;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="scans_ref" target="badges">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
