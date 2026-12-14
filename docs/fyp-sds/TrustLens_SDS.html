@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,">
+<title>TrustLens — Software Design Specification</title>
+<style>
+  :root { --navy:#183153; --teal:#13877e; --ink:#263648; --muted:#65758b; --line:#d8e0e9; }
+  * { box-sizing:border-box; } body { margin:0; color:var(--ink); font:16px/1.55 Arial,Helvetica,sans-serif; background:#f3f6f9; }
+  main { max-width:1200px; margin:0 auto; padding:34px 42px 70px; background:white; }
+  h1,h2,h3 { color:var(--navy); } h1 { font-size:32px; } h2 { margin-top:42px; border-bottom:2px solid var(--teal); padding-bottom:8px; }
+  h3 { margin:22px 0 6px; } .cover { min-height:260px; border-bottom:1px solid var(--line); padding:36px 0; }
+  .meta { color:var(--muted); } .callout { padding:15px 18px; border-left:5px solid var(--teal); background:#eef7f5; }
+  nav a { color:var(--teal); margin-right:12px; } .diagram { page-break-before:always; break-before:page; }
+  figure { margin:16px 0 26px; border:1px solid var(--line); padding:10px; background:white; overflow:hidden; }
+  figure svg { display:block; width:100%; height:auto; } figcaption { margin-top:8px; color:var(--muted); font-size:13px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0 28px; } th,td { border:1px solid var(--line); text-align:left; padding:9px; vertical-align:top; }
+  th { background:#eaf1f8; } code { background:#f0f3f6; padding:1px 4px; }
+  @media print { body { background:white; } main { max-width:none; padding:0; } nav { display:none; } .diagram { break-before:page; }
+    figure { break-inside:avoid; } svg { max-height:240mm; } }
+</style></head><body><main>
+<header class="cover">
+<p class="meta">Air University Islamabad · FCAI · FYP Software Design Specification</p>
+<h1>TrustLens</h1><h2>Multi-Modal AI Framework for Social Media Authenticity and Fraud Detection</h2>
+<p><b>System design baseline:</b> current implementation in the reviewed project repositories</p>
+<p class="meta">Supervisor: M. Zulfiqar Khan · Group identifier not specified in the reviewed materials · Prepared 14 December 2026</p>
+<p class="callout"><b>Scope rule:</b> this specification covers the nine required diagram types and their explanations. Optional DFDs and UI wireframes are intentionally excluded. The standalone image detector, offline graph analysis, and planned/unimplemented features are not represented as live website functionality.</p>
+</header>
+<h2>1. Design scope and implementation baseline</h2>
+<p>TrustLens has a React/Vite web client and a FastAPI backend backed by SQLAlchemy (SQLite by default; the database URL is configurable). The signed-in web scanner fetches Instagram account and recent-post data through RapidAPI, runs the implemented account-authenticity, engagement, hybrid misinformation and applicable credential checks, calculates a 0–100 Trust Score, and saves scan history. Admin routes support user management, scan/appeal review, platform metrics, audit logs and labeled feedback export.</p>
+<p>The Chrome MV3 extension is a distinct Instagram-only client. It talks to a local gateway on port 8100, which coordinates RapidAPI enrichment, local model APIs on ports 8001 and 8002, and faster-whisper in the gateway process. It is not the website's live scan endpoint. The separate Streamlit/CLIP image-detector repository is a companion demo, not integrated into live TrustLens scoring.</p>
+<p><b>Score fidelity:</b> current website score inputs are fake-account likelihood (base weight 25), engagement (20), misinformation where text is available (25), and credential confidence when a credential claim exists (10). The applicable subset is renormalized to total 100%; a fake-account probability of at least 85% caps the score at 15. Deepfake and follower-spike signals are not live score inputs. Comment-authenticity is reported but is not a Trust Score input.</p>
+<h2>2. Architecture style and rationale</h2>
+<p>The main application follows a <b>layered modular-monolith style</b>: React presentation, FastAPI routes/authentication, focused backend analysis modules, and SQLAlchemy persistence. It is appropriate for a single-team FYP deployment because the web workflow can be run and reasoned about as one backend while modules retain clear responsibilities. It avoids introducing an unneeded distributed database or cloud-service dependency; the actual default database is a local SQLite file.</p>
+<p>The extension gateway and its two model APIs are separate local processes because the browser extension requires a localhost interface and independently degradable checks. This gives the extension partial-result behavior when a model service is unavailable, but adds local startup/configuration requirements. RapidAPI, SMTP, and optional Gemini are external interfaces. The standalone image detector is deliberately outside this architecture boundary. Admin appeal outcomes can be exported as labeled CSV for offline retraining; automatic monthly retraining is not implemented.</p>
+<h2>3. Use-case descriptions</h2>
+    <h3>UC-01 — Run a live profile scan</h3>
+    <p><b>Primary actor:</b> active registered user. <b>Preconditions:</b> signed-in account; Instagram username supplied. <b>Main flow:</b> the user submits a username; FastAPI validates the bearer token; profile and recent-post data are fetched; implemented modules run; applicable module weights are renormalized; the result and raw response are saved to scan history. <b>Alternates:</b> invalid/expired session returns an authorization error; provider failure returns an explicit scan error; unavailable bio/caption or credential claim excludes that module rather than assigning a fabricated score.</p>
+    <h3>UC-02 — Submit and track an appeal</h3>
+    <p><b>Primary actor:</b> registered user who owns the scan. <b>Preconditions:</b> the scan is saved to that user's account and has no prior appeal. <b>Main flow:</b> the user submits a reason of at least 20 characters and optional HTTP(S) evidence URL; the API records a pending appeal; the user can later see status and any reviewer note. <b>Alternates:</b> another user's or anonymous scan is rejected; duplicate appeal is rejected.</p>
+    <h3>UC-03 — Resolve an appeal</h3>
+    <p><b>Primary actor:</b> administrator. <b>Preconditions:</b> administrator role is verified on the server; the appeal is pending. <b>Main flow:</b> admin reviews evidence and scan details; chooses upheld or rejected; supplies an explanation; an upheld decision records corrected score/verdict and module at fault without overwriting the original; the action is audited. <b>Alternate:</b> rejected appeals retain the original score and record the resolution note.</p>
+    <h3>UC-04 — Check an Instagram post or reel</h3>
+    <p><b>Primary actor:</b> Instagram user with the MV3 extension installed and local services running. <b>Main flow:</b> extension reads page data and sends it to the local gateway; the gateway enriches the post/account, invokes local text/account model APIs and may transcribe audio; it returns a verdict with coverage and score breakdown. <b>Alternates:</b> unavailable modules produce partial coverage; optional Gemini explanation is requested only when the user asks. This extension path is Instagram-only and separate from the website's /analyze-live route.</p>
+    
+<h2>4. Diagram set and explanations</h2>
+<p>The editable draw.io source contains 11 pages: the nine required diagram types, with three sequence-diagram examples grouped under the sequence-diagram requirement. The following figures share one naming and boundary convention.</p>
+<nav><a href="#01-use-case">Use-case model</a><a href="#02-system-architecture">System architecture</a><a href="#03-class">Class and service design</a><a href="#04-sequence-live-scan">Sequence 1 — live profile scan</a><a href="#05-sequence-appeal">Sequence 2 — appeal and admin resolution</a><a href="#06-sequence-extension">Sequence 3 — browser extension check</a><a href="#07-activity">Activity workflow</a><a href="#08-state-machine">Appeal state machine</a><a href="#09-component">Component architecture</a><a href="#10-deployment">Deployment topology</a><a href="#11-er">ER / database design</a></nav>
+<section class="diagram" id="01-use-case"><h2>Figure 1. Use-case model</h2><p>Shows the implemented capabilities for authenticated users and administrators, with the separate extension check and external email/data providers.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 980" role="img" aria-label="Figure 1. TrustLens use-case diagram">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1500" height="980" fill="#ffffff"/>
+<rect x="250" y="105" width="990" height="785" rx="0" fill="#FFFFFF" stroke="#183153" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="262" y="129" font-size="17" font-weight="700" font-family="Arial,sans-serif" fill="#183153">TrustLens Platform</text>
+<line x1="202.727" y1="390" x2="384.545" y2="265" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="414.809" x2="651.023" y2="265" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="422.586" x2="955" y2="248.443" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="425.938" x2="315" y2="405.312" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="433.13" x2="650" y2="392.366" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="435.251" x2="955" y2="387.757" stroke="#13877E" stroke-width="2"/>
+<line x1="205" y1="708.984" x2="367.714" y2="620" stroke="#B98219" stroke-width="2"/>
+<line x1="205" y1="729.962" x2="650" y2="611.069" stroke="#B98219" stroke-width="2"/>
+<line x1="205" y1="736.148" x2="955" y2="597.625" stroke="#B98219" stroke-width="2"/>
+<line x1="205" y1="749.427" x2="650" y2="746.031" stroke="#B98219" stroke-width="2"/>
+<line x1="1285" y1="280.345" x2="920" y2="236.293" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="1102.5" y="251.319" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">profile + recent post data</text>
+<line x1="1285" y1="425.328" x2="585" y2="253.197" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="935" y="332.262" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">verification code</text>
+<line x1="1285" y1="696.283" x2="1200" y2="716.239" stroke="#13877E" stroke-width="2"/>
+<line x1="1105.93" y1="700" x2="1336.57" y2="335" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1221.25" y="510.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">post / profile enrichment</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 1. TrustLens use-case diagram</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Current implementation; planned-only scope items are excluded.</text>
+<rect x="55" y="390" width="150" height="100" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="130" y="435.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Registered</text>
+<text x="130" y="455.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">User</text>
+<rect x="55" y="705" width="150" height="90" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="130" y="755.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Administrator</text>
+<rect x="1285" y="245" width="160" height="90" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1365" y="285.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram data</text>
+<text x="1365" y="305.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(RapidAPI)</text>
+<rect x="1285" y="400" width="160" height="90" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1365" y="440.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Email provider</text>
+<text x="1365" y="460.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(SMTP)</text>
+<rect x="1285" y="630" width="160" height="95" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1365" y="672.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram user</text>
+<text x="1365" y="692.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(MV3 extension)</text>
+<rect x="315" y="175" width="270" height="90" rx="50%" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="450" y="206" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Create account / verify email</text>
+<text x="450" y="224.9" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">/</text>
+<text x="450" y="243.8" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">sign in</text>
+<rect x="650" y="175" width="270" height="90" rx="50%" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="785" y="224.9" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Run authenticated profile scan</text>
+<rect x="955" y="175" width="245" height="90" rx="50%" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1077.5" y="215.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">View score and analysis</text>
+<text x="1077.5" y="234.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">details</text>
+<rect x="315" y="335" width="270" height="90" rx="50%" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="450" y="375.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Compare two profiles</text>
+<text x="450" y="394.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">(two live scans)</text>
+<rect x="650" y="335" width="270" height="90" rx="50%" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="785" y="375.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">View scan history and</text>
+<text x="785" y="394.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">saved results</text>
+<rect x="955" y="335" width="245" height="90" rx="50%" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1077.5" y="375.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Submit / track a score</text>
+<text x="1077.5" y="394.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">appeal</text>
+<rect x="315" y="530" width="270" height="90" rx="50%" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="450" y="570.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Manage users, roles and</text>
+<text x="450" y="589.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">account status</text>
+<rect x="650" y="530" width="270" height="90" rx="50%" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="785" y="570.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Review appeal; uphold or</text>
+<text x="785" y="589.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">reject</text>
+<rect x="955" y="530" width="245" height="90" rx="50%" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1077.5" y="570.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">View platform analytics,</text>
+<text x="1077.5" y="589.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">health and audit log</text>
+<rect x="650" y="700" width="270" height="90" rx="50%" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="785" y="740.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Export upheld feedback</text>
+<text x="785" y="759.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">for offline retraining</text>
+<rect x="955" y="700" width="245" height="90" rx="50%" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1077.5" y="740.45" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">Check Instagram post / reel</text>
+<text x="1077.5" y="759.35" text-anchor="middle" font-size="14" font-family="Arial,sans-serif" fill="#263648">and show local badge</text>
+<rect x="300" y="835" width="870" height="38" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="735" y="850.1" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Live scans require an active authenticated user. The browser extension is Instagram-only and uses a separate local</text>
+<text x="735" y="866.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">gateway.</text>
+</svg><figcaption>Figure 1. TrustLens use-case model.</figcaption></figure></section><section class="diagram" id="02-system-architecture"><h2>Figure 2. System architecture</h2><p>Uses a layered modular-monolith design for the main web application, with a separate local extension analysis path. The companion image detector is explicitly outside live scoring.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Figure 2. TrustLens system architecture">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1000" fill="#ffffff"/>
+<rect x="60" y="110" width="920" height="740" rx="0" fill="#FFFFFF" stroke="#183153" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="72" y="134" font-size="16" font-weight="700" font-family="Arial,sans-serif" fill="#183153">PRIMARY TRUSTLENS WEB APPLICATION</text>
+<rect x="1010" y="110" width="535" height="440" rx="0" fill="#FFFFFF" stroke="#13877E" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1022" y="134" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#13877E">INSTAGRAM BROWSER EXTENSION PATH</text>
+<rect x="1010" y="760" width="535" height="150" rx="0" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1022" y="784" font-size="13" font-weight="700" font-family="Arial,sans-serif" fill="#B64B4B">SEPARATE COMPANION DEMO — NOT IN LIVE WEB SCORE</text>
+<line x1="255" y1="215" x2="340" y2="215" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="297.5" y="208" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">HTTPS / web UI</text>
+<line x1="565" y1="215" x2="665" y2="215" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="615" y="208" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">JSON API + bearer token</text>
+<line x1="665" y1="259.748" x2="345" y2="367.818" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="505" y="306.783" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">fetch profile / posts</text>
+<line x1="345" y1="406.422" x2="390" y2="406.009" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="367.5" y="399.216" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">profile features</text>
+<line x1="345" y1="406.978" x2="680" y2="405.489" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="512.5" y="399.233" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">recent post metrics</text>
+<line x1="231.645" y1="460" x2="238.355" y2="545" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="235" y="495.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">bio + captions</text>
+<line x1="311.776" y1="460" x2="448.224" y2="545" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="380" y="495.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">bio + identity</text>
+<line x1="581.818" y1="455" x2="729.091" y2="545" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="655.455" y="493" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">account score</text>
+<line x1="796.494" y1="455" x2="808.182" y2="545" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="802.338" y="493" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">engagement score</text>
+<line x1="375" y1="597.5" x2="700" y2="597.5" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="537.5" y="590.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">worst applicable result</text>
+<line x1="650" y1="597.5" x2="700" y2="597.5" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="675" y="590.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">claim confidence, if present</text>
+<line x1="779.666" y1="260" x2="599.343" y2="715" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="689.505" y="480.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">users / scans / appeals / audit</text>
+<line x1="812.598" y1="545" x2="799.559" y2="260" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="806.078" y="395.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">score + module breakdown</text>
+<line x1="1215" y1="207.5" x2="1290" y2="207.5" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1252.5" y="200.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">page data / badge</text>
+<line x1="1357.5" y1="250" x2="1292.5" y2="315" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1325" y="275.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">HTTP localhost</text>
+<line x1="1201.23" y1="410" x2="1159.75" y2="455" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1180.49" y="425.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">audio transcript</text>
+<line x1="1302.75" y1="410" x2="1357.45" y2="455" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1330.1" y="425.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">text + profile features</text>
+<line x1="1290" y1="479.611" x2="610" y2="415.389" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="950" y="440.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">shared project models</text>
+<line x1="1120" y1="368.028" x2="345" y2="402.303" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="732.5" y="378.166" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">RapidAPI enrichment</text>
+<line x1="345" y1="439.661" x2="1050" y2="632.629" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="697.5" y="529.145" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">external request</text>
+<line x1="857.669" y1="260" x2="1339.02" y2="620" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1098.34" y="433" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">send verification code</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 2. TrustLens system architecture</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Primary website and companion extension are separate execution paths.</text>
+<rect x="95" y="170" width="160" height="90" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="175" y="210.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">User / Admin</text>
+<text x="175" y="230.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Browser</text>
+<rect x="340" y="170" width="225" height="90" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="452.5" y="210.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">React + Vite</text>
+<text x="452.5" y="230.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Presentation layer</text>
+<rect x="665" y="170" width="265" height="90" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="797.5" y="210.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">FastAPI</text>
+<text x="797.5" y="230.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">API + auth + admin routes</text>
+<rect x="110" y="355" width="235" height="105" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="227.5" y="402.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram data adapter</text>
+<text x="227.5" y="422.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">RapidAPI profile / posts</text>
+<rect x="390" y="355" width="220" height="100" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="500" y="400.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Account authenticity</text>
+<text x="500" y="420.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Random Forest</text>
+<rect x="680" y="355" width="220" height="100" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="790" y="410.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Engagement Analyzer</text>
+<rect x="110" y="545" width="265" height="105" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="242.5" y="592.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Misinformation assessment</text>
+<text x="242.5" y="612.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">XLM-RoBERTa + rules</text>
+<rect x="415" y="545" width="235" height="105" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="532.5" y="592.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Credential extraction /</text>
+<text x="532.5" y="612.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">PMDC + US NPI checks</text>
+<rect x="700" y="545" width="230" height="105" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="815" y="582.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Trust Score</text>
+<text x="815" y="602.75" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(normalized applicable</text>
+<text x="815" y="623" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">weights)</text>
+<rect x="440" y="715" width="285" height="85" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="582.5" y="752.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SQLAlchemy persistence</text>
+<text x="582.5" y="772.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SQLite by default</text>
+<rect x="1040" y="165" width="175" height="85" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1127.5" y="202.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram page</text>
+<text x="1127.5" y="222.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(MV3 page hook)</text>
+<rect x="1290" y="165" width="220" height="85" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1400" y="202.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Chrome MV3 extension</text>
+<text x="1400" y="222.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">content + background</text>
+<rect x="1120" y="315" width="250" height="95" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1245" y="357.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Local gateway :8100</text>
+<text x="1245" y="377.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">orchestration + score</text>
+<rect x="1025" y="455" width="205" height="70" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1127.5" y="477" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">faster-whisper</text>
+<text x="1127.5" y="494.55" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">in-process (optional</text>
+<text x="1127.5" y="512.1" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">audio)</text>
+<rect x="1290" y="455" width="220" height="70" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1400" y="485.775" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Local model APIs</text>
+<text x="1400" y="503.325" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">:8001 text / :8002 account</text>
+<rect x="1050" y="620" width="200" height="80" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1150" y="655.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">RapidAPI</text>
+<text x="1150" y="675.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram scraper</text>
+<rect x="1290" y="620" width="205" height="80" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1392.5" y="655.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SMTP email</text>
+<text x="1392.5" y="675.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">verification</text>
+<rect x="1030" y="805" width="495" height="82" rx="12" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2"/>
+<text x="1277.5" y="833" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Standalone Streamlit image detector</text>
+<text x="1277.5" y="850.55" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">face crop → frozen CLIP encoder → classifier probe</text>
+<text x="1277.5" y="868.1" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Independent repository; no live scoring integration</text>
+</svg><figcaption>Figure 2. TrustLens system architecture.</figcaption></figure></section><section class="diagram" id="03-class"><h2>Figure 3. Class and service design</h2><p>Shows the five persisted ORM entities and their relationships, plus module-level API/admin operations. Service modules are not misrepresented as instantiated domain classes.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1000" role="img" aria-label="Figure 3. TrustLens class and service design">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1500" height="1000" fill="#ffffff"/>
+<line x1="425" y1="255.512" x2="485" y2="250.813" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="455" y="246.163" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 — 0..* codes</text>
+<line x1="425" y1="279.929" x2="880" y2="304.35" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="652.5" y="285.14" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 — 0..*; scan owner optional</text>
+<line x1="248.47" y1="425" x2="255.574" y2="555" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="252.022" y="483" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 — 0..* filed appeals</text>
+<line x1="880" y1="434.302" x2="475" y2="627.384" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="677.5" y="523.843" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 — 0..1 by application rule</text>
+<line x1="387.772" y1="425" x2="583.212" y2="630" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="485.492" y="520.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">admin actor, optional</text>
+<line x1="248.47" y1="425" x2="255.574" y2="555" stroke="#B98219" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="252.022" y="483" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">resolved_by admin role</text>
+<line x1="1063.03" y1="620" x2="425" y2="348.673" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="744.015" y="477.336" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">auth + persistence</text>
+<line x1="1195.45" y1="620" x2="1167.5" y2="500" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1181.47" y="553" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">create / read</text>
+<line x1="1000" y1="813.056" x2="475" y2="751.944" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="737.5" y="775.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">review + correction</text>
+<line x1="1000" y1="802.5" x2="870" y2="780.833" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="935" y="784.667" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">append action record</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 3. TrustLens class and service design</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">ORM entities are implementation classes; service facades summarize module operations.</text>
+<rect x="55" y="115" width="370" height="310" rx="2" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="240" y="169.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">User &lt;&lt;ORM&gt;&gt;</text>
+<text x="240" y="186.8" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="240" y="204.35" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ id: int [PK]</text>
+<text x="240" y="221.9" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ full_name: str</text>
+<text x="240" y="239.45" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ email: str [unique]</text>
+<text x="240" y="257" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ password_hash: str</text>
+<text x="240" y="274.55" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ email_verified: bool</text>
+<text x="240" y="292.1" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ role: user | admin</text>
+<text x="240" y="309.65" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ is_active: bool</text>
+<text x="240" y="327.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ created_at, last_login_at</text>
+<text x="240" y="344.75" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="240" y="362.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ create account / sign in</text>
+<text x="240" y="379.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ request own scan history</text>
+<rect x="485" y="115" width="340" height="245" rx="2" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="655" y="171.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">VerificationCode &lt;&lt;ORM&gt;&gt;</text>
+<text x="655" y="189.4" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="655" y="206.95" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ id: int [PK]</text>
+<text x="655" y="224.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ user_id: int [FK]</text>
+<text x="655" y="242.05" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ code: str</text>
+<text x="655" y="259.6" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ created_at, expires_at</text>
+<text x="655" y="277.15" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ used: bool</text>
+<text x="655" y="294.7" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="655" y="312.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ consume once before expiry</text>
+<rect x="880" y="115" width="490" height="405" rx="2" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1125" y="181.65" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">ScanHistory &lt;&lt;ORM&gt;&gt;</text>
+<text x="1125" y="199.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="1125" y="216.75" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ id: int [PK]</text>
+<text x="1125" y="234.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ user_id: int [FK, nullable]</text>
+<text x="1125" y="251.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ username, full_name</text>
+<text x="1125" y="269.4" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ followers, is_verified</text>
+<text x="1125" y="286.95" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ trust_score, verdict, color</text>
+<text x="1125" y="304.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ bot_percentage</text>
+<text x="1125" y="322.05" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ engagement_score</text>
+<text x="1125" y="339.6" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ misinformation_flag</text>
+<text x="1125" y="357.15" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ raw_result, scanned_at</text>
+<text x="1125" y="374.7" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ corrected_trust_score</text>
+<text x="1125" y="392.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ corrected_verdict</text>
+<text x="1125" y="409.8" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ deepfake_* [legacy nullable]</text>
+<text x="1125" y="427.35" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="1125" y="444.9" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ preserve original score</text>
+<text x="1125" y="462.45" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ store correction separately</text>
+<rect x="55" y="555" width="420" height="345" rx="2" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="265" y="609.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Appeal &lt;&lt;ORM&gt;&gt;</text>
+<text x="265" y="626.75" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="265" y="644.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ id: int [PK]</text>
+<text x="265" y="661.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ scan_id: int [FK]</text>
+<text x="265" y="679.4" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ user_id: int [FK]</text>
+<text x="265" y="696.95" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ reason, evidence_url</text>
+<text x="265" y="714.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ status: pending | upheld | rejected</text>
+<text x="265" y="732.05" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ created_at, resolved_at</text>
+<text x="265" y="749.6" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ resolved_by: int [FK, nullable]</text>
+<text x="265" y="767.15" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ admin_note</text>
+<text x="265" y="784.7" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ corrected_trust_score</text>
+<text x="265" y="802.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ module_at_fault</text>
+<text x="265" y="819.8" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="265" y="837.35" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ submit once per scan</text>
+<text x="265" y="854.9" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ resolve as admin</text>
+<rect x="530" y="630" width="340" height="245" rx="2" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="700" y="686.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">AuditLog &lt;&lt;ORM&gt;&gt;</text>
+<text x="700" y="704.4" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="700" y="721.95" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ id: int [PK]</text>
+<text x="700" y="739.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ admin_id: int [FK, nullable]</text>
+<text x="700" y="757.05" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ action, target_type</text>
+<text x="700" y="774.6" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ target_id, details</text>
+<text x="700" y="792.15" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ created_at</text>
+<text x="700" y="809.7" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">--------------------</text>
+<text x="700" y="827.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">+ record admin actions</text>
+<rect x="1000" y="620" width="420" height="125" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1210" y="651.95" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">&lt;&lt;module&gt;&gt; main.py / FastAPI</text>
+<text x="1210" y="669.5" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ signup(), verify_email(), login()</text>
+<text x="1210" y="687.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ analyze_profile_live()</text>
+<text x="1210" y="704.6" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ get_scan_history(), get_saved_result()</text>
+<text x="1210" y="722.15" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ create_appeal(), my_appeals()</text>
+<rect x="1000" y="780" width="420" height="115" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1210" y="798.175" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">&lt;&lt;modules&gt;&gt; auth.py + admin.py</text>
+<text x="1210" y="815.725" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ require_admin()</text>
+<text x="1210" y="833.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ manage users / roles</text>
+<text x="1210" y="850.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ list and resolve appeals</text>
+<text x="1210" y="868.375" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ export upheld feedback</text>
+<text x="1210" y="885.925" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">+ write AuditLog</text>
+<rect x="70" y="925" width="1350" height="42" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="745" y="942.1" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Trust-score calculations and API handlers are module functions, not ORM methods. Service boxes are tagged as modules to avoid implying otherwise. Legacy deepfake columns are not live score</text>
+<text x="745" y="958.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">inputs.</text>
+</svg><figcaption>Figure 3. TrustLens class and service design.</figcaption></figure></section><section class="diagram" id="04-sequence-live-scan"><h2>Figure 4.1. Sequence 1 — live profile scan</h2><p>Traces the authenticated /analyze-live request, parallel profile/post data acquisition, applicable analysis modules, score aggregation and saved scan result.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" role="img" aria-label="Figure 4.1. Sequence — authenticated live profile scan">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1040" fill="#ffffff"/>
+<line x1="95" y1="180" x2="95" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="377" y1="180" x2="377" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="659" y1="180" x2="659" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="941" y1="180" x2="941" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1223" y1="180" x2="1223" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1505" y1="180" x2="1505" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="95" y1="225" x2="377" y2="225" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="236" y="218" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Enter Instagram username</text>
+<line x1="377" y1="280" x2="659" y2="280" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="273" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">POST /analyze-live + Bearer JWT</text>
+<line x1="659" y1="335" x2="1505" y2="335" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="328" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Validate JWT; load active User</text>
+<line x1="1505" y1="390" x2="659" y2="390" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="383" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">User record</text>
+<line x1="659" y1="445" x2="941" y2="445" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="438" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Fetch profile + recent posts concurrently</text>
+<line x1="941" y1="500" x2="659" y2="500" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="493" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Profile, bio, engagement + captions</text>
+<line x1="659" y1="555" x2="1223" y2="555" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="941" y="548" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Run applicable analysis modules</text>
+<line x1="1223" y1="610" x2="659" y2="610" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="941" y="603" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Module outputs; skip inapplicable checks</text>
+<line x1="659" y1="665" x2="1223" y2="665" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="941" y="658" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Normalize weights; apply bot cap</text>
+<line x1="659" y1="720" x2="1505" y2="720" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="713" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">INSERT ScanHistory with raw_result</text>
+<line x1="1505" y1="775" x2="659" y2="775" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="768" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Commit; return scan_id</text>
+<line x1="659" y1="830" x2="377" y2="830" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="823" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Result + score breakdown</text>
+<line x1="377" y1="885" x2="95" y2="885" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="236" y="878" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Render results / saved scan link</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 4.1. Sequence — authenticated live profile scan</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Profile and engagement fetches run in parallel; score uses only applicable implemented modules.</text>
+<rect x="-5.0" y="105" width="200" height="75" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="95" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Registered User</text>
+<rect x="277.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="377" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">React Web UI</text>
+<rect x="559.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="659" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">FastAPI :8000</text>
+<rect x="841.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="941" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">RapidAPI adapter</text>
+<rect x="1123.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1223" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Analysis modules</text>
+<rect x="1405.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1505" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">SQLAlchemy / DB</text>
+<rect x="115" y="945" width="1365" height="42" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="797.5" y="970.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Authentication is required by /analyze-live. Email verification occurs during account creation, not on every scan. Comment-authenticity output is not a Trust Score input.</text>
+</svg><figcaption>Figure 4.1. TrustLens sequence 1 — live profile scan.</figcaption></figure></section><section class="diagram" id="05-sequence-appeal"><h2>Figure 4.2. Sequence 2 — appeal and admin resolution</h2><p>Traces ownership validation, appeal persistence, admin resolution, audit logging and the separation between original and corrected scores.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" role="img" aria-label="Figure 4.2. Sequence — appeal submission and admin resolution">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1040" fill="#ffffff"/>
+<line x1="95" y1="180" x2="95" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="377" y1="180" x2="377" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="659" y1="180" x2="659" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="941" y1="180" x2="941" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1223" y1="180" x2="1223" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1505" y1="180" x2="1505" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="95" y1="220" x2="377" y2="220" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="236" y="213" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Submit reason + optional evidence URL</text>
+<line x1="377" y1="263" x2="659" y2="263" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="256" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">POST /appeals (Bearer JWT)</text>
+<line x1="659" y1="306" x2="941" y2="306" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="299" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Check ownership + duplicate appeal</text>
+<line x1="941" y1="349" x2="659" y2="349" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="342" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Owned scan; no existing appeal</text>
+<line x1="659" y1="392" x2="941" y2="392" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="385" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">INSERT Appeal(status=pending)</text>
+<line x1="941" y1="435" x2="659" y2="435" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="428" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Commit</text>
+<line x1="659" y1="478" x2="377" y2="478" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="471" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Return appeal id + pending</text>
+<line x1="1223" y1="521" x2="1505" y2="521" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1364" y="514" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Open pending queue / choose decision</text>
+<line x1="1505" y1="564" x2="941" y2="564" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1223" y="557" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Load appeal, scan, filer</text>
+<line x1="1223" y1="607" x2="1505" y2="607" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1364" y="600" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">POST resolution + admin note</text>
+<line x1="1505" y1="650" x2="941" y2="650" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1223" y="643" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">If upheld: store correction + resolver</text>
+<line x1="1505" y1="693" x2="941" y2="693" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1223" y="686" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Set status; append AuditLog; commit</text>
+<line x1="1505" y1="736" x2="1223" y2="736" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1364" y="729" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Resolution result</text>
+<line x1="377" y1="779" x2="659" y2="779" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="772" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">GET /scans and /appeals/mine</text>
+<line x1="659" y1="822" x2="941" y2="822" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="815" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Read original + correction + status</text>
+<line x1="659" y1="865" x2="377" y2="865" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="858" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Return decision and corrected score</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 4.2. Sequence — appeal submission and admin resolution</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Original scan score is retained; an upheld correction is stored alongside it.</text>
+<rect x="-5.0" y="105" width="200" height="75" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="95" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Registered User</text>
+<rect x="277.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="377" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">React Web UI</text>
+<rect x="559.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="659" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">FastAPI :8000</text>
+<rect x="841.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="941" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Database</text>
+<rect x="1123.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1223" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Administrator</text>
+<rect x="1405.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1505" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Admin API</text>
+<rect x="100" y="945" width="1400" height="44" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="800" y="971.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Rejected appeals do not overwrite scan scores. Appeals must reference a scan owned by the filer; one appeal per scan is enforced in the API (not by a database UNIQUE constraint).</text>
+</svg><figcaption>Figure 4.2. TrustLens sequence 2 — appeal and admin resolution.</figcaption></figure></section><section class="diagram" id="06-sequence-extension"><h2>Figure 4.3. Sequence 3 — browser extension check</h2><p>Shows the Instagram-only MV3 path through the local gateway, enrichment/model calls and in-process transcription.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1040" role="img" aria-label="Figure 4.3. Sequence — Instagram extension post/reel check">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1040" fill="#ffffff"/>
+<line x1="95" y1="180" x2="95" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="377" y1="180" x2="377" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="659" y1="180" x2="659" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="941" y1="180" x2="941" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1223" y1="180" x2="1223" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="1505" y1="180" x2="1505" y2="995" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6"/>
+<line x1="95" y1="220" x2="377" y2="220" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="236" y="213" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Page hook reads available post data</text>
+<line x1="377" y1="276" x2="659" y2="276" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="269" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">POST /analyze (URL + validated page data)</text>
+<line x1="659" y1="332" x2="941" y2="332" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="325" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Use page/cache or RapidAPI fallback</text>
+<line x1="941" y1="388" x2="659" y2="388" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="800" y="381" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Caption, author, profile + engagement</text>
+<line x1="659" y1="444" x2="1223" y2="444" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="941" y="437" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Classify text + predict account</text>
+<line x1="659" y1="500" x2="1505" y2="500" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="493" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Transcribe audio when enabled / available</text>
+<line x1="1505" y1="556" x2="659" y2="556" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1082" y="549" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Transcript / no-speech / unavailable</text>
+<line x1="659" y1="612" x2="659" y2="612" stroke="#B98219" stroke-width="2"/>
+<text x="659" y="605" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Combine modules; normalize Trust Score</text>
+<line x1="659" y1="668" x2="377" y2="668" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="661" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Return verdict, coverage + breakdown</text>
+<line x1="377" y1="724" x2="95" y2="724" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="236" y="717" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Render collapsed badge; expand on click</text>
+<line x1="377" y1="780" x2="659" y2="780" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="773" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Optional POST /explain on user request</text>
+<line x1="659" y1="836" x2="377" y2="836" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="518" y="829" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Gemini explanation or rule-based fallback</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 4.3. Sequence — Instagram extension post/reel check</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">A separate local path; it does not call the website&#x27;s /analyze-live endpoint.</text>
+<rect x="-5.0" y="105" width="200" height="75" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="95" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Instagram page</text>
+<rect x="277.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="377" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">MV3 extension</text>
+<rect x="559.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="659" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Gateway :8100</text>
+<rect x="841.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="941" y="147.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">RapidAPI adapter</text>
+<rect x="1123.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1223" y="138.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Model APIs</text>
+<text x="1223" y="155.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">:8001 / :8002</text>
+<rect x="1405.0" y="105" width="200" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1505" y="138.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">faster-whisper</text>
+<text x="1505" y="155.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">in-process</text>
+<rect x="115" y="945" width="1360" height="44" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="795" y="971.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">Only Instagram is supported. If an analysis service is down, the gateway returns partial coverage instead of treating missing checks as a clean result.</text>
+</svg><figcaption>Figure 4.3. TrustLens sequence 3 — browser extension check.</figcaption></figure></section><section class="diagram" id="07-activity"><h2>Figure 5. Activity workflow</h2><p>Models the scan from authentication through data checks, applicable module decisions, score normalization and history persistence, including failure paths.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1450 1080" role="img" aria-label="Figure 5. Activity — authenticated live scan">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1450" height="1080" fill="#ffffff"/>
+<rect x="55" y="115" width="310" height="870" rx="0" fill="#F8FAFC" stroke="#C7D3DF" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="67" y="139" font-size="14" font-weight="700" font-family="Arial,sans-serif" fill="#65758B">User / React UI</text>
+<rect x="385" y="115" width="475" height="870" rx="0" fill="#F8FAFC" stroke="#C7D3DF" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="397" y="139" font-size="14" font-weight="700" font-family="Arial,sans-serif" fill="#65758B">FastAPI orchestrator</text>
+<rect x="880" y="115" width="515" height="870" rx="0" fill="#F8FAFC" stroke="#C7D3DF" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="892" y="139" font-size="14" font-weight="700" font-family="Arial,sans-serif" fill="#65758B">Data, models and persistence</text>
+<line x1="203.03" y1="205" x2="206.061" y2="230" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="315" y1="263.148" x2="480" y2="264.167" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="615" y1="300" x2="615" y2="335" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="565" y1="411.591" x2="552.667" y2="420" stroke="#B64B4B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="558.833" y="408.795" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">No</text>
+<line x1="454.539" y1="420" x2="260.461" y2="295" stroke="#B64B4B" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="357.5" y="350.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">retry</text>
+<line x1="565" y1="375.648" x2="315" y2="366.389" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="440" y="364.019" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Yes</text>
+<line x1="315" y1="351.165" x2="930" y2="284.773" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1091.5" y1="305" x2="1093.3" y2="350" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="1066.02" y1="435" x2="1042.16" y2="470" stroke="#B64B4B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1054.09" y="445.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">No</text>
+<line x1="1040" y1="407.969" x2="748.333" y2="490" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="894.167" y="441.984" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Yes</text>
+<line x1="615" y1="565" x2="615" y2="595" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="680" y1="636.079" x2="915" y2="630.943" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="797.5" y="626.511" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Yes</text>
+<line x1="584.091" y1="680" x2="558.636" y2="715" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="571.364" y="690.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">No</text>
+<line x1="972.228" y1="665" x2="830" y2="718.191" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="650" y1="745" x2="700" y2="743.913" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="830" y1="743" x2="950" y2="743.923" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="890" y="736.462" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">Yes</text>
+<line x1="718.883" y1="785" x2="675.479" y2="825" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="697.181" y="798" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">No</text>
+<line x1="952.283" y1="780" x2="775.217" y2="825" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="805" y1="863.743" x2="930" y2="866.536" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="930" y1="872.672" x2="330" y2="883.017" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="211.875" y1="920" x2="209.196" y2="950" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 5. Activity — authenticated live scan</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">The flow distinguishes missing evidence from a negative model result.</text>
+<rect x="155" y="155" width="90" height="50" rx="50%" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="200" y="185.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Start</text>
+<rect x="105" y="230" width="210" height="65" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="210" y="257.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Sign in / verify</text>
+<text x="210" y="277.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">account</text>
+<rect x="105" y="330" width="210" height="65" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="210" y="357.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Enter profile</text>
+<text x="210" y="377.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">username</text>
+<rect x="480" y="230" width="270" height="70" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="615" y="260.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Validate Bearer token</text>
+<text x="615" y="280.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">and active account</text>
+<rect x="565" y="335" width="100" height="85" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="615" y="373.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Authentica</text>
+<text x="615" y="390.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">ted?</text>
+<rect x="400" y="420" width="210" height="65" rx="12" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2"/>
+<text x="505" y="447.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Return 401 / 403;</text>
+<text x="505" y="467.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">ask user to sign in</text>
+<rect x="930" y="230" width="320" height="75" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1090" y="262.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Fetch profile + recent posts</text>
+<text x="1090" y="282.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">in parallel via RapidAPI</text>
+<rect x="1040" y="350" width="110" height="85" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1095" y="388.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Data</text>
+<text x="1095" y="405.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">available?</text>
+<rect x="900" y="470" width="240" height="65" rx="12" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2"/>
+<text x="1020" y="497.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Return explicit data</text>
+<text x="1020" y="517.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">error</text>
+<rect x="470" y="490" width="290" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="615" y="522.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Compute account authenticity</text>
+<text x="615" y="542.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">and engagement</text>
+<rect x="550" y="595" width="130" height="85" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="615" y="633.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Bio / captions</text>
+<text x="615" y="650.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">available?</text>
+<rect x="915" y="590" width="315" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1072.5" y="622.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Assess text with hybrid</text>
+<text x="1072.5" y="642.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">classifier + red flags</text>
+<rect x="420" y="715" width="230" height="65" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="535" y="742.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Mark misinformation</text>
+<text x="535" y="762.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">not applicable</text>
+<rect x="700" y="700" width="130" height="85" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="765" y="729.5" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Credential</text>
+<text x="765" y="747.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">claim</text>
+<text x="765" y="764.6" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">present?</text>
+<rect x="950" y="710" width="280" height="70" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1090" y="740.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Extract claim and check</text>
+<text x="1090" y="760.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">applicable registers</text>
+<rect x="470" y="825" width="335" height="70" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="637.5" y="855.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Renormalize weights across</text>
+<text x="637.5" y="875.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">applicable modules; apply bot cap</text>
+<rect x="930" y="835" width="310" height="70" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1085" y="865.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Save original score + raw result</text>
+<text x="1085" y="885.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">in scan_history</text>
+<rect x="100" y="850" width="230" height="70" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="215" y="880.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Show score, breakdown</text>
+<text x="215" y="900.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">and saved scan id</text>
+<rect x="170" y="950" width="75" height="38" rx="50%" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="207.5" y="974.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">End</text>
+<rect x="910" y="920" width="440" height="44" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1130" y="938.35" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">Comment-authenticity results may be produced, but are not part of</text>
+<text x="1130" y="953.35" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">the current Trust Score.</text>
+</svg><figcaption>Figure 5. TrustLens activity workflow.</figcaption></figure></section><section class="diagram" id="08-state-machine"><h2>Figure 6. Appeal state machine</h2><p>Models only the implemented lifecycle: pending transitions to upheld or rejected; both resolved states are terminal.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 700" role="img" aria-label="Figure 6. Appeal state machine">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1250" height="700" fill="#ffffff"/>
+<line x1="134" y1="316.871" x2="250" y2="315.989" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="192" y="309.43" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">submit appeal</text>
+<line x1="510" y1="290.388" x2="770" y2="241.165" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="640" y="258.777" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">admin upholds; correction + module at fault</text>
+<line x1="510" y1="348.447" x2="770" y2="415.34" stroke="#B64B4B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="640" y="374.893" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">admin rejects; note required</text>
+<line x1="1006.5" y1="267.75" x2="1100" y2="309.888" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1053.25" y="281.819" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">resolved</text>
+<line x1="994.015" y1="390" x2="1100" y2="328.453" stroke="#B64B4B" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1047.01" y="352.226" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">resolved</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 6. Appeal state machine</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Appeal statuses are pending, upheld and rejected; resolved states are terminal.</text>
+<rect x="100" y="300" width="34" height="34" rx="50%" fill="#DCE6F1" stroke="#183153" stroke-width="2"/>
+<rect x="250" y="255" width="260" height="120" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="380" y="300" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Pending</text>
+<text x="380" y="320.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(created after validated</text>
+<text x="380" y="340.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">submission)</text>
+<rect x="770" y="160" width="250" height="115" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="895" y="212.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Upheld</text>
+<text x="895" y="232.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(resolved by admin)</text>
+<rect x="770" y="390" width="250" height="115" rx="12" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2"/>
+<text x="895" y="442.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Rejected</text>
+<text x="895" y="462.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(resolved by admin)</text>
+<rect x="1100" y="300" width="36" height="36" rx="50%" fill="#DCE6F1" stroke="#183153" stroke-width="2"/>
+<rect x="130" y="555" width="980" height="75" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="620" y="588.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Guards: filer must own the scan; reason ≥ 20 characters; one appeal per scan; admin cannot decide their own appeal. Resolution</text>
+<text x="620" y="605.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">records resolved_at, resolved_by, admin_note and an audit entry.</text>
+</svg><figcaption>Figure 6. TrustLens appeal state machine.</figcaption></figure></section><section class="diagram" id="09-component"><h2>Figure 7. Component architecture</h2><p>Separates the React/FastAPI website components, extension gateway and model services, external provider interfaces, and standalone detector boundary.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1050" role="img" aria-label="Figure 7. TrustLens component diagram">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1050" fill="#ffffff"/>
+<rect x="45" y="110" width="700" height="795" rx="0" fill="#FFFFFF" stroke="#183153" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="57" y="134" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#183153">WEB APPLICATION — React client + FastAPI backend</text>
+<rect x="790" y="110" width="475" height="795" rx="0" fill="#FFFFFF" stroke="#13877E" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="802" y="134" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#13877E">BROWSER EXTENSION PATH (Instagram only)</text>
+<rect x="790" y="935" width="740" height="78" rx="0" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="802" y="959" font-size="13" font-weight="700" font-family="Arial,sans-serif" fill="#B64B4B">SEPARATE REPOSITORY — NOT CONNECTED TO LIVE SCORING</text>
+<line x1="315" y1="232.5" x2="430" y2="232.5" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="372.5" y="225.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">JSON + Bearer token</text>
+<line x1="443.403" y1="290" x2="301.458" y2="360" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="372.431" y="318" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">fetch</text>
+<line x1="315" y1="411.667" x2="405" y2="411.042" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="360" y="404.354" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">features + text</text>
+<line x1="489.198" y1="475" x2="398.086" y2="565" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="443.642" y="513" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">module outputs</text>
+<line x1="528.224" y1="290" x2="376.25" y2="565" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="452.237" y="420.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">aggregate</text>
+<line x1="565.674" y1="290" x2="592.812" y2="565" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="579.243" y="420.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">read / write</text>
+<line x1="533.462" y1="290" x2="323.462" y2="745" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="428.462" y="510.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">send verification</text>
+<line x1="1025" y1="217.5" x2="1050" y2="217.5" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1037.5" y="210.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">DOM data</text>
+<line x1="1115.15" y1="260" x2="1074.23" y2="330" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1094.69" y="288" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">localhost HTTP</text>
+<line x1="1012.9" y1="430" x2="945.494" y2="535" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="979.198" y="475.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">text</text>
+<line x1="1067.84" y1="430" x2="1115.8" y2="535" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1091.82" y="475.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">profile features</text>
+<line x1="1043.04" y1="430" x2="1031.67" y2="720" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1037.35" y="568" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">reel audio</text>
+<line x1="815.87" y1="535" x2="690.652" y2="475" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="753.261" y="498" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">reuses backend classifier</text>
+<line x1="1040" y1="553.627" x2="705" y2="454.421" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="872.5" y="497.024" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">reuses RF model</text>
+<line x1="315" y1="394.34" x2="1305" y2="244.525" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="810" y="312.433" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">provider calls</text>
+<line x1="1167.13" y1="330" x2="1313.69" y2="270" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1240.41" y="293" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">fallback / enrich</text>
+<line x1="1220" y1="388.221" x2="1305" y2="392.215" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1262.5" y="383.218" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">only on Why? request</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 7. TrustLens component diagram</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">The website, extension gateway and standalone detector are distinct components.</text>
+<rect x="75" y="175" width="240" height="115" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="195" y="207.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">React UI</text>
+<text x="195" y="227.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Scan / results /</text>
+<text x="195" y="247.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">dashboard /</text>
+<text x="195" y="268.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">comparison / admin</text>
+<rect x="430" y="175" width="260" height="115" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="560" y="217.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">FastAPI route layer</text>
+<text x="560" y="237.75" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Auth / scan / history /</text>
+<text x="560" y="258" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">appeal / admin</text>
+<rect x="75" y="360" width="240" height="105" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="195" y="387.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Data ingestion</text>
+<text x="195" y="407.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">RapidAPI profile / posts</text>
+<text x="195" y="427.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">/</text>
+<text x="195" y="448.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">comments</text>
+<rect x="405" y="345" width="300" height="130" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="555" y="397" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Analysis modules</text>
+<text x="555" y="414.55" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">RF account model / engagement /</text>
+<text x="555" y="432.1" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">hybrid misinformation / credentials</text>
+<rect x="210" y="565" width="280" height="95" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="350" y="607.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Trust Score engine</text>
+<text x="350" y="627.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">applicable weights + bot cap</text>
+<rect x="490" y="565" width="215" height="95" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="597.5" y="597.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Persistence</text>
+<text x="597.5" y="617.75" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SQLAlchemy + SQLite</text>
+<text x="597.5" y="638" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">default</text>
+<rect x="180" y="745" width="250" height="80" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="305" y="780.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Email verification</text>
+<text x="305" y="800.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SMTP adapter</text>
+<rect x="830" y="175" width="195" height="85" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="927.5" y="212.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram DOM + page</text>
+<text x="927.5" y="232.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">hook</text>
+<rect x="1050" y="175" width="180" height="85" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="1140" y="204.5" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">MV3 content /</text>
+<text x="1140" y="222.05" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">background</text>
+<text x="1140" y="239.6" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">badge renderer</text>
+<rect x="870" y="330" width="350" height="100" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1045" y="375.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Local Gateway :8100</text>
+<text x="1045" y="395.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">analyzer + score + cache</text>
+<rect x="815" y="535" width="200" height="95" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="915" y="578.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Post checker :8001</text>
+<text x="915" y="595.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">XLM-RoBERTa + red flags</text>
+<rect x="1040" y="535" width="195" height="95" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1137.5" y="578.275" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Account model :8002</text>
+<text x="1137.5" y="595.825" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">shared Random Forest</text>
+<rect x="900" y="720" width="260" height="85" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="1030" y="757.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Whisper transcription</text>
+<text x="1030" y="777.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">in-process in gateway</text>
+<rect x="1305" y="185" width="225" height="85" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1417.5" y="222.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">External RapidAPI</text>
+<text x="1417.5" y="242.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram data</text>
+<rect x="1305" y="355" width="225" height="85" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1417.5" y="392.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Optional Gemini</text>
+<text x="1417.5" y="412.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">explanation</text>
+</svg><figcaption>Figure 7. TrustLens component architecture.</figcaption></figure></section><section class="diagram" id="10-deployment"><h2>Figure 8. Deployment topology</h2><p>Shows the local/demo ports, SQLite persistence, optional external providers and the separate companion detector deployment.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" role="img" aria-label="Figure 8. TrustLens deployment diagram">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1600" height="1020" fill="#ffffff"/>
+<rect x="45" y="115" width="430" height="790" rx="0" fill="#FFFFFF" stroke="#13877E" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="57" y="139" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#13877E">CLIENT DEVICE</text>
+<rect x="515" y="115" width="650" height="790" rx="0" fill="#FFFFFF" stroke="#183153" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="527" y="139" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#183153">TRUSTLENS LOCAL / DEMO HOST</text>
+<rect x="1205" y="115" width="350" height="790" rx="0" fill="#FFFFFF" stroke="#65758B" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1217" y="139" font-size="15" font-weight="700" font-family="Arial,sans-serif" fill="#65758B">EXTERNAL / OPTIONAL SYSTEMS</text>
+<rect x="1230" y="700" width="300" height="150" rx="0" fill="#F9EAEA" stroke="#B64B4B" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="1242" y="724" font-size="12" font-weight="700" font-family="Arial,sans-serif" fill="#B64B4B">INDEPENDENT COMPANION DEMO</text>
+<line x1="255" y1="600" x2="255" y2="290" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="255" y1="600" x2="255" y2="475" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<line x1="805" y1="218.024" x2="855" y2="219.234" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="830" y="211.629" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">HTTP API</text>
+<line x1="990" y1="275" x2="990" y2="335" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="990" y="298" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">ORM read/write</text>
+<line x1="425" y1="463" x2="555" y2="495.882" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="490" y="472.441" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">localhost HTTP</text>
+<line x1="805" y1="517.419" x2="855" y2="513.387" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="830" y="508.403" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">HTTP :8001</text>
+<line x1="805" y1="561.774" x2="855" y2="575.484" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="830" y="561.629" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">HTTP :8002</text>
+<line x1="680" y1="575" x2="680" y2="670" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="680" y="615.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">in-process inference</text>
+<line x1="1125" y1="226.827" x2="1240" y2="230.513" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1182.5" y="221.67" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">site scans</text>
+<line x1="793.675" y1="480" x2="1248.38" y2="290" stroke="#8291A3" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1021.03" y="378" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">extension enrichment</text>
+<line x1="1107" y1="275" x2="1285.29" y2="355" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1196.14" y="308" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">verification email</text>
+<line x1="805" y1="529.286" x2="1240" y2="535.5" stroke="#8291A3" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="1022.5" y="525.393" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">user-requested explanation</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 8. TrustLens deployment diagram</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Ports and process boundaries reflect the current local/demo setup.</text>
+<rect x="85" y="180" width="340" height="110" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="255" y="220" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Desktop browser</text>
+<text x="255" y="240.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">React app (Vite in development;</text>
+<text x="255" y="260.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">static build in web host)</text>
+<rect x="85" y="365" width="340" height="110" rx="12" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="255" y="405" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Chrome MV3 extension</text>
+<text x="255" y="425.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Instagram host permissions</text>
+<text x="255" y="445.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Gateway host: 127.0.0.1:8100</text>
+<rect x="150" y="600" width="210" height="80" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="255" y="645.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">User / Admin</text>
+<rect x="555" y="175" width="250" height="80" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="680" y="210.775" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">React frontend</text>
+<text x="680" y="228.325" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Vite :5173 (development)</text>
+<rect x="855" y="170" width="270" height="105" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="990" y="197.375" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Main FastAPI backend</text>
+<text x="990" y="217.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">:8000</text>
+<text x="990" y="237.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Auth + scanner + admin</text>
+<text x="990" y="258.125" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">routes</text>
+<rect x="855" y="335" width="270" height="75" rx="12" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="990" y="367.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SQLite trustlens.db</text>
+<text x="990" y="387.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SQLAlchemy</text>
+<rect x="555" y="480" width="250" height="95" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="680" y="522.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Extension gateway :8100</text>
+<text x="680" y="542.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">FastAPI orchestration</text>
+<rect x="855" y="465" width="270" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="990" y="497.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Post checker :8001</text>
+<text x="990" y="517.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">XLM-RoBERTa</text>
+<rect x="855" y="575" width="270" height="75" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="990" y="607.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Account model :8002</text>
+<text x="990" y="627.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Random Forest</text>
+<rect x="555" y="670" width="250" height="80" rx="12" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="680" y="705.775" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">Whisper base / CPU</text>
+<text x="680" y="723.325" text-anchor="middle" font-size="13" font-family="Arial,sans-serif" fill="#263648">embedded in gateway process</text>
+<rect x="1240" y="180" width="280" height="110" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1380" y="220" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">RapidAPI Instagram scraper</text>
+<text x="1380" y="240.25" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">(profile, posts, captions,</text>
+<text x="1380" y="260.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">engagement, media)</text>
+<rect x="1240" y="355" width="280" height="85" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1380" y="392.625" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">SMTP email provider</text>
+<text x="1380" y="412.875" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">signup verification codes</text>
+<rect x="1240" y="495" width="280" height="85" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="1380" y="522.5" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">Gemini API</text>
+<text x="1380" y="542.75" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">optional extension</text>
+<text x="1380" y="563" text-anchor="middle" font-size="15" font-family="Arial,sans-serif" fill="#263648">explanation</text>
+</svg><figcaption>Figure 8. TrustLens deployment topology.</figcaption></figure></section><section class="diagram" id="11-er"><h2>Figure 9. ER / database design</h2><p>Documents the actual users, verification_codes, scan_history, appeals and audit_log tables, including optional keys and application-enforced appeal uniqueness.</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1650 1100" role="img" aria-label="Figure 9. TrustLens ER / database design">
+<defs><marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8291A3"/></marker></defs>
+<rect width="1650" height="1100" fill="#ffffff"/>
+<line x1="475" y1="305.227" x2="565" y2="295.682" stroke="#13877E" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="520" y="293.455" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 : 0..* codes</text>
+<line x1="475" y1="467.188" x2="565" y2="527.054" stroke="#3269A8" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="520" y="490.121" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 : 0..*; scan owner is optional</text>
+<line x1="475" y1="333.15" x2="1170" y2="351.85" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="822.5" y="335.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 : 0..* filed_by</text>
+<line x1="1085" y1="539.55" x2="1170" y2="487.095" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1127.5" y="506.322" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 : 0..1 enforced by API only</text>
+<line x1="475" y1="333.15" x2="1170" y2="351.85" stroke="#B98219" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#arrow)"/>
+<text x="822.5" y="335.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">0..1 resolver per appeal</text>
+<line x1="475" y1="416.491" x2="1170" y2="711.009" stroke="#B98219" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="822.5" y="556.75" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#405168">1 : 0..* admin actions</text>
+<text x="35" y="47" font-size="24" font-weight="700" font-family="Arial,sans-serif" fill="#183153">Figure 9. TrustLens ER / database design</text>
+<text x="35" y="68" font-size="13" font-family="Arial,sans-serif" fill="#65758B">Tables and nullable fields reflect backend/database.py; SQLite is the default SQLAlchemy target.</text>
+<rect x="55" y="160" width="420" height="335" rx="2" fill="#E7F4F1" stroke="#13877E" stroke-width="2"/>
+<text x="265" y="244.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">USERS</text>
+<text x="265" y="261.85" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">------------------------------</text>
+<text x="265" y="279.4" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">PK  id INTEGER</text>
+<text x="265" y="296.95" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    full_name VARCHAR</text>
+<text x="265" y="314.5" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">UQ  email VARCHAR</text>
+<text x="265" y="332.05" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    password_hash VARCHAR</text>
+<text x="265" y="349.6" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    email_verified BOOLEAN</text>
+<text x="265" y="367.15" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    role VARCHAR (user/admin)</text>
+<text x="265" y="384.7" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    is_active BOOLEAN</text>
+<text x="265" y="402.25" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    created_at DATETIME</text>
+<text x="265" y="419.8" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    last_login_at DATETIME NULL</text>
+<rect x="565" y="150" width="390" height="250" rx="2" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="760" y="218.125" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">VERIFICATION_CODES</text>
+<text x="760" y="235.675" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">------------------------------</text>
+<text x="760" y="253.225" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">PK  id INTEGER</text>
+<text x="760" y="270.775" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">FK  user_id → users.id</text>
+<text x="760" y="288.325" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    code VARCHAR</text>
+<text x="760" y="305.875" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    created_at DATETIME</text>
+<text x="760" y="323.425" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    expires_at DATETIME</text>
+<text x="760" y="340.975" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    used BOOLEAN</text>
+<rect x="565" y="475" width="520" height="450" rx="2" fill="#EAF1F8" stroke="#3269A8" stroke-width="2"/>
+<text x="825" y="574.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">SCAN_HISTORY</text>
+<text x="825" y="590.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">------------------------------</text>
+<text x="825" y="607" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">PK  id INTEGER</text>
+<text x="825" y="623.2" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">FK  user_id → users.id NULL</text>
+<text x="825" y="639.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    username, full_name</text>
+<text x="825" y="655.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    is_verified BOOLEAN</text>
+<text x="825" y="671.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    followers INTEGER NULL</text>
+<text x="825" y="688" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    trust_score FLOAT</text>
+<text x="825" y="704.2" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    verdict, color VARCHAR</text>
+<text x="825" y="720.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    bot_percentage FLOAT NULL</text>
+<text x="825" y="736.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    engagement_score FLOAT NULL</text>
+<text x="825" y="752.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    misinformation_flag BOOLEAN NULL</text>
+<text x="825" y="769" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    raw_result TEXT</text>
+<text x="825" y="785.2" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    scanned_at DATETIME</text>
+<text x="825" y="801.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    corrected_trust_score FLOAT NULL</text>
+<text x="825" y="817.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    corrected_verdict VARCHAR NULL</text>
+<text x="825" y="833.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    deepfake_band / image_risk NULL*</text>
+<rect x="1170" y="150" width="420" height="415" rx="2" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1380" y="256.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">APPEALS</text>
+<text x="1380" y="272.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">------------------------------</text>
+<text x="1380" y="288.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">PK  id INTEGER</text>
+<text x="1380" y="305" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">FK  scan_id → scan_history.id</text>
+<text x="1380" y="321.2" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">FK  user_id → users.id</text>
+<text x="1380" y="337.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    reason TEXT</text>
+<text x="1380" y="353.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    evidence_url VARCHAR NULL</text>
+<text x="1380" y="369.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    status VARCHAR</text>
+<text x="1380" y="386" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    created_at DATETIME</text>
+<text x="1380" y="402.2" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    resolved_at DATETIME NULL</text>
+<text x="1380" y="418.4" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">FK  resolved_by → users.id NULL</text>
+<text x="1380" y="434.6" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    admin_note TEXT NULL</text>
+<text x="1380" y="450.8" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    corrected_trust_score FLOAT NULL</text>
+<text x="1380" y="467" text-anchor="middle" font-size="11" font-family="Arial,sans-serif" fill="#263648">    module_at_fault VARCHAR NULL</text>
+<rect x="1170" y="665" width="420" height="270" rx="2" fill="#FBF3DF" stroke="#B98219" stroke-width="2"/>
+<text x="1380" y="734.35" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">AUDIT_LOG</text>
+<text x="1380" y="751.9" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">------------------------------</text>
+<text x="1380" y="769.45" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">PK  id INTEGER</text>
+<text x="1380" y="787" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">FK  admin_id → users.id NULL</text>
+<text x="1380" y="804.55" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    action VARCHAR</text>
+<text x="1380" y="822.1" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    target_type VARCHAR NULL</text>
+<text x="1380" y="839.65" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    target_id INTEGER NULL</text>
+<text x="1380" y="857.2" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    details TEXT NULL</text>
+<text x="1380" y="874.75" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">    created_at DATETIME</text>
+<rect x="85" y="975" width="1480" height="72" rx="12" fill="#F1F4F7" stroke="#65758B" stroke-width="2"/>
+<text x="825" y="1007.1" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">* deepfake columns remain nullable legacy schema fields; the current live website scan and Trust Score do not use them. Appeal.scan_id is indexed but not UNIQUE; one-appeal-per-scan is checked in application</text>
+<text x="825" y="1023.3" text-anchor="middle" font-size="12" font-family="Arial,sans-serif" fill="#263648">code. Original score/verdict are preserved when an appeal is upheld.</text>
+</svg><figcaption>Figure 9. TrustLens er / database design.</figcaption></figure></section>
+<h2>5. Data dictionary summary</h2>
+
+    <table><thead><tr><th>Entity</th><th>Purpose</th><th>Important relationships / constraints</th></tr></thead><tbody>
+      <tr><td>User</td><td>Verified account, role and account state.</td><td>Email is unique. Role is <code>user</code> or <code>admin</code>.</td></tr>
+      <tr><td>VerificationCode</td><td>One-time email verification token.</td><td>Belongs to a user; expires and is marked used after successful verification.</td></tr>
+      <tr><td>ScanHistory</td><td>Original scan summary and raw result.</td><td>May have no owner in the schema; current live scan route requires login. Original score remains immutable when corrected.</td></tr>
+      <tr><td>Appeal</td><td>User dispute and admin decision.</td><td>References scan, filer and optional resolver. One appeal per scan is enforced in API code, not as a database uniqueness constraint.</td></tr>
+      <tr><td>AuditLog</td><td>Trace of administrative actions.</td><td>Optional admin actor and generic target reference.</td></tr>
+    </tbody></table>
+    
+<h2>6. Scope and modeling notes</h2>
+<ul>
+<li>Account roles modeled are only <code>user</code> and <code>admin</code>; creator/brand roles, OAuth, subscriptions, TikTok support and mobile-app flows are excluded.</li>
+<li>The main live scan route requires authentication, even though a nullable <code>scan_history.user_id</code> supports legacy/anonymous rows in the schema.</li>
+<li>Appeal uniqueness per scan is checked in application code; the database schema does not declare a unique constraint on <code>appeals.scan_id</code>.</li>
+<li>Upheld decisions preserve the machine-produced score and store correction fields separately. Exported dispute feedback supports offline model work; it does not automatically change live models.</li>
+<li>Legacy nullable deepfake fields may remain in <code>scan_history</code>; their presence does not mean the deepfake detector is currently part of live scoring.</li>
+</ul>
+<p class="meta">Design source: TrustLens implementation files and project documentation reviewed for the FYP. This is a current-state system design, not a depiction of every proposed scope-document feature.</p>
+</main></body></html>
